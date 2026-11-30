@@ -1,5 +1,5 @@
 import Logo from './Logo';
-import { Menu, X, FileText, ShieldCheck, LogOut, Wallet } from 'lucide-react';
+import { Menu, X, FileText, ShieldCheck, LogOut, Wallet, Users } from 'lucide-react';
 
 const Header = ({ activeView, onSwitchView, alumniCount, adminUser, onLogout, mobileMenuOpen, setMobileMenuOpen }) => {
   const paymentsView = activeView === 'payments';
@@ -47,6 +47,18 @@ const Header = ({ activeView, onSwitchView, alumniCount, adminUser, onLogout, mo
           >
             <Wallet className="w-4 h-4" />
             <span>Payments</span>
+          </button>
+
+          <button
+            onClick={() => onSwitchView('community')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+              activeView === 'community'
+                ? 'bg-yellow-400 text-purple-950 shadow-md'
+                : 'text-purple-200 hover:text-white hover:bg-purple-800/40'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>Circle</span>
           </button>
 
           <button
@@ -103,6 +115,16 @@ const Header = ({ activeView, onSwitchView, alumniCount, adminUser, onLogout, mo
             }`}
           >
             <span className="flex items-center gap-2"><Wallet className="w-4 h-4" /> Make a Payment</span>
+            <span className="text-[10px] opacity-75">&rarr;</span>
+          </button>
+
+          <button
+            onClick={() => { onSwitchView('community'); setMobileMenuOpen(false); }}
+            className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-between ${
+              activeView === 'community' ? 'bg-yellow-400 text-purple-950' : 'glass-panel text-white'
+            }`}
+          >
+            <span className="flex items-center gap-2"><Users className="w-4 h-4" /> Alumni Circle</span>
             <span className="text-[10px] opacity-75">&rarr;</span>
           </button>
 

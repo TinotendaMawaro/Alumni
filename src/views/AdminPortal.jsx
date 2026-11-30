@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import AlumniDirectory from './AlumniDirectory';
 import PaymentAdminView from './PaymentAdminView';
+import CommunityFeed from '../components/community/CommunityFeed';
 import AdminSidebar from '../components/admin/AdminSidebar';
 import PieChart from '../components/admin/PieChart';
 import { useConnectionStatus } from '../hooks/useConnectionStatus';
@@ -17,6 +18,7 @@ const SECTION_TITLES = {
   alumni: ['Alumni Directory', 'Search, edit and manage every registered alumnus.'],
   paid: ['Paid Members', 'Alumni who have completed a membership payment.'],
   payments: ['Payments', 'Payment methods and full transaction records.'],
+  community: ['Alumni Circle', 'Moderate the members-only community and post announcements.'],
 };
 
 const money = (n, currency = 'USD') => `${currency} ${Number(n || 0).toFixed(2)}`;
@@ -289,6 +291,13 @@ const AdminPortal = ({ adminUser, alumniList, onLogout, onDeleteAlumnus, onEditA
           )}
 
           {section === 'payments' && <PaymentAdminView addToast={addToast} embedded />}
+
+          {section === 'community' && (
+            <CommunityFeed
+              viewer={{ name: adminUser.name, email: adminUser.email, isAdmin: true }}
+              onToast={addToast}
+            />
+          )}
         </div>
       </div>
     </section>

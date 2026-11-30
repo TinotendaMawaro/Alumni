@@ -124,6 +124,79 @@ CREATE POLICY "Admin credentials are readable" ON public.admin_credentials FOR S
 CREATE POLICY "Admin credentials can be written" ON public.admin_credentials FOR ALL USING (true) WITH CHECK (true);
 
 -- =====================================================================
+-- Alumni Circle — members-only community
+-- ---------------------------------------------------------------------
+-- Only alumni with a 'paid' membership payment may join (verified
+-- client-side against the payments table). Admins moderate everything.
+--
+-- SECURITY NOTE: policies are open (anon key) to match the rest of this
+-- project. For a hardened deployment, gate writes behind Supabase Auth
+-- or an edge function and tighten these policies.
+-- =====================================================================
+
+-- Single-row settings controlling the community.
+CREATE TABLE IF NOT EXISTS public.community_settings (
+  id text PRIMARY KEY DEFAULT 'main',
+  is_open boolean NOT NULL DEFAULT true,
+  require_approval boolean NOT NULL DEFAULT false,
+  welcome_message text DEFAULT 'Welcome to the Alumni Circle — connect, celebrate wins, share opportunities and keep the SHT family strong.',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO public.community_settings (id) VALUES ('main') ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.community_posts (
+  id text PRIMARY KEY,
+  author_email text NOT NULL,
+  author_name text NOT NULL,
+  author_membership text,
+  category text NOT NULL DEFAULT 'general',
+  body text NOT NULL,
+  is_pinned boolean NOT NULL DEFAULT false,
+  is_announcement boolean NOT NULL DEFAULT false,
+  status text NOT NULL DEFAULT 'approved',   -- approved | pending | hidden
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_community_posts_status ON public.community_posts(status);
+CREATE INDEX IF NOT EXISTS idx_community_posts_created ON public.community_posts(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.community_comments (
+  id text PRIMARY KEY,
+  post_id text NOT NULL REFERENCES public.community_posts(id) ON DELETE CASCADE,
+  author_email text NOT NULL,
+  author_name text NOT NULL,
+  body text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_community_comments_post ON public.community_comments(post_id);
+
+CREATE TABLE IF NOT EXISTS public.community_reactions (
+  id text PRIMARY KEY,
+  post_id text NOT NULL REFERENCES public.community_posts(id) ON DELETE CASCADE,
+  member_email text NOT NULL,
+  emoji text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (post_id, member_email)
+);
+CREATE INDEX IF NOT EXISTS idx_community_reactions_post ON public.community_reactions(post_id);
+
+ALTER TABLE public.community_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.community_posts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.community_comments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.community_reactions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "community_settings_rw" ON public.community_settings;
+DROP POLICY IF EXISTS "community_posts_rw" ON public.community_posts;
+DROP POLICY IF EXISTS "community_comments_rw" ON public.community_comments;
+DROP POLICY IF EXISTS "community_reactions_rw" ON public.community_reactions;
+
+CREATE POLICY "community_settings_rw" ON public.community_settings FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "community_posts_rw" ON public.community_posts FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "community_comments_rw" ON public.community_comments FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "community_reactions_rw" ON public.community_reactions FOR ALL USING (true) WITH CHECK (true);
+
+-- =====================================================================
 -- Seed active payment method: ClickNPay only
 -- Run this ONCE on a fresh database.
 -- =====================================================================

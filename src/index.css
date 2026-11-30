@@ -235,3 +235,30 @@ body.screenshot-guard-active textarea {
     color: #000;
   }
 }
+
+/* =====================================================================
+   Confetti — Alumni Circle join celebration
+   ===================================================================== */
+.confetti-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  overflow: hidden;
+}
+.confetti-bit {
+  position: absolute;
+  top: -5%;
+  border-radius: 2px;
+  opacity: 0.9;
+  animation-name: confettiFall;
+  animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  animation-fill-mode: forwards;
+}
+@keyframes confettiFall {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti-root { display: none; }
+}

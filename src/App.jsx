@@ -19,6 +19,7 @@ import AdminPortal from './views/AdminPortal';
 import AdminLogin from './views/AdminLogin';
 import PaymentsView from './views/PaymentsView';
 import PaymentReturnView from './views/PaymentReturnView';
+import CommunityView from './views/CommunityView';
 
 export default function App() {
   const { alumniList, setAlumniList, loading } = useAlumniData();
@@ -44,6 +45,11 @@ export default function App() {
       setIsPaymentReturn(true);
     } else {
       setIsPaymentReturn(false);
+    }
+    // Deep-link support: /?view=community|payments|admin opens that view.
+    const requested = new URLSearchParams(window.location.search).get('view');
+    if (['community', 'payments', 'admin', 'public'].includes(requested)) {
+      setActiveView(requested);
     }
   }, []);
 
@@ -86,11 +92,13 @@ export default function App() {
   const handleSwitchView = (viewName) => {
     if (viewName === activeView) return;
     setMobileMenuOpen(false);
-    const msg = viewName === 'admin' 
-      ? 'Loading Admin Secure Portal...' 
+    const msg = viewName === 'admin'
+      ? 'Loading Admin Secure Portal...'
       : viewName === 'payments'
         ? 'Loading Payment Portal...'
-        : 'Loading Public Registration Form...';
+        : viewName === 'community'
+          ? 'Entering the Alumni Circle...'
+          : 'Loading Public Registration Form...';
     triggerSplashTransition(msg, viewName);
   };
 
@@ -272,6 +280,10 @@ export default function App() {
           <PaymentsView addToast={addToast} registeredAlumnus={lastRegisteredAlumnus} />
         )}
 
+        {!isPaymentReturn && activeView === 'community' && (
+          <CommunityView addToast={addToast} onNavigate={handleSwitchView} />
+        )}
+
         {!isPaymentReturn && activeView === 'admin' && (
           !adminUser ? (
             <AdminLogin onLogin={handleAdminLogin} />
@@ -312,6 +324,8 @@ export default function App() {
           <p>&copy; 2026 School of Hospitality and Tourism Alumni. All rights reserved.</p>
           <div className="flex items-center gap-4 text-[11px]">
             <button onClick={() => setShowTermsModal(true)} className="hover:text-yellow-400 underline">Privacy Policy</button>
+            <span>&bull;</span>
+            <button onClick={() => handleSwitchView('community')} className="hover:text-yellow-400 underline">Alumni Circle</button>
             <span>&bull;</span>
             <button onClick={() => handleSwitchView('admin')} className="hover:text-yellow-400 underline">Admin Portal</button>
             <span>&bull;</span>

@@ -1,10 +1,11 @@
-import { LayoutDashboard, Users, BadgeCheck, CreditCard, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, BadgeCheck, CreditCard, MessagesSquare, LogOut } from 'lucide-react';
 
 export const ADMIN_SECTIONS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'alumni', label: 'Alumni', icon: Users },
   { id: 'paid', label: 'Paid Members', icon: BadgeCheck },
   { id: 'payments', label: 'Payments', icon: CreditCard },
+  { id: 'community', label: 'Circle', icon: MessagesSquare },
 ];
 
 const AdminSidebar = ({ active, onChange, onLogout, counts = {} }) => (
