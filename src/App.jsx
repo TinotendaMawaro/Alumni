@@ -328,8 +328,6 @@ export default function App() {
             <button onClick={() => handleSwitchView('community')} className="hover:text-yellow-400 underline">Alumni Circle</button>
             <span>&bull;</span>
             <button onClick={() => handleSwitchView('admin')} className="hover:text-yellow-400 underline">Admin Portal</button>
-            <span>&bull;</span>
-            <button onClick={() => handleSwitchView('payments')} className="hover:text-yellow-400 underline">Payments</button>
           </div>
         </div>
       </footer>

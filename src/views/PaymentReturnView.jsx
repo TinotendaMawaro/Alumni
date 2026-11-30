@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, XCircle, Loader2, RefreshCw, Home, CreditCard, Mail, Phone, Hash, Calendar } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, RefreshCw, Home, CreditCard, Mail, Phone, Hash, Calendar, Users } from 'lucide-react';
 import { checkClickNPayOrderStatus } from '../services/clicknpay';
 import { fetchPayments, updatePaymentStatus } from '../services/payments';
 import { assignMembershipNumber } from '../services/membership';
+import { setMemberSession } from '../services/community';
 
 const MembershipCard = ({ card, onDone }) => {
   const cardRef = useRef(null);
   const alumnus = card?.alumnus || {};
+
+  // Payment = membership: drop the new member straight into the Circle.
+  const enterCircle = () => {
+    setMemberSession({
+      email: (alumnus.email || '').toLowerCase(),
+      name: alumnus.fullName || 'Member',
+      membershipCode: card.membershipCode,
+    });
+    window.location.href = '/?view=community';
+  };
 
   const handleDownload = () => {
     const node = cardRef.current;
@@ -105,6 +116,13 @@ const MembershipCard = ({ card, onDone }) => {
             Keep your membership number <span className="font-mono font-bold text-yellow-400">{card.membershipCode}</span> for
             reference. A confirmation has been emailed to <span className="text-white">{alumnus.email || 'your inbox'}</span>.
           </p>
+          <button
+            onClick={enterCircle}
+            className="w-full py-3 bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 text-white font-black rounded-xl transition shadow-lg text-sm flex items-center justify-center gap-2"
+          >
+            <Users className="w-4 h-4" />
+            Enter the Alumni Circle
+          </button>
           <div className="flex flex-wrap gap-2">
             <button onClick={handleDownload} className="btn btn-primary">
               <CreditCard className="w-4 h-4" />

@@ -1,6 +1,13 @@
 import { useState } from 'react';
-import { Users, Mail, ArrowRight, Loader2, Sparkles, ShieldCheck, Wallet } from 'lucide-react';
+import { Users, Mail, ArrowRight, Loader2, Sparkles, ShieldCheck, Crown, Check } from 'lucide-react';
 import { verifyMember } from '../../services/community';
+
+const PERKS = [
+  'Private members-only feed',
+  'Jobs, referrals & mentorship',
+  'Events, reunions & meet-ups',
+  'Your official membership number',
+];
 
 const MemberGate = ({ onJoin, onNavigatePay }) => {
   const [email, setEmail] = useState('');
@@ -26,6 +33,8 @@ const MemberGate = ({ onJoin, onNavigatePay }) => {
     }
   };
 
+  const notAMember = /[Nn]o paid membership/.test(error);
+
   return (
     <div className="max-w-lg mx-auto my-8 md:my-14">
       <div className="card p-6 md:p-8 relative overflow-hidden">
@@ -43,58 +52,90 @@ const MemberGate = ({ onJoin, onNavigatePay }) => {
             </div>
             <h3 className="text-2xl font-black font-mono text-white">The Alumni Circle</h3>
             <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-              An exclusive community for paid SHT alumni members. Celebrate wins, share opportunities,
-              and stay connected with your family. Enter your membership email to join.
+              The private community for SHT alumni members. Already a member? Sign in below.
+              New here? Become a member and step straight in.
             </p>
           </div>
 
-          <form onSubmit={submit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
-                Membership Email <span className="text-yellow-400">*</span>
-              </label>
-              <div className="relative">
-                <Mail className="input-icon" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="input-field pl-10"
-                />
-              </div>
-              <p className="text-[11px] text-slate-500 mt-1">Use the email you registered and paid with.</p>
+          {/* --- Existing members --- */}
+          <form onSubmit={submit} className="space-y-3">
+            <label className="block text-xs font-bold uppercase text-slate-300">
+              Member sign in
+            </label>
+            <div className="relative">
+              <Mail className="input-icon" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email you paid with"
+                className="input-field pl-10"
+              />
             </div>
 
             {error && (
-              <div className="bg-rose-500/10 border border-rose-400/30 text-rose-200 text-xs rounded-xl p-3">
+              <div className={`text-xs rounded-xl p-3 ${notAMember ? 'bg-yellow-400/10 border border-yellow-400/30 text-yellow-100' : 'bg-rose-500/10 border border-rose-400/30 text-rose-200'}`}>
                 {error}
-                {/[Nn]o paid membership/.test(error) && (
-                  <button
-                    type="button"
-                    onClick={onNavigatePay}
-                    className="mt-2 flex items-center gap-1.5 text-yellow-300 font-bold hover:underline"
-                  >
-                    <Wallet className="w-3.5 h-3.5" /> Go to membership payment
-                  </button>
-                )}
               </div>
             )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3.5 bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 disabled:opacity-60 text-white font-bold rounded-xl transition shadow-lg text-sm flex items-center justify-center gap-2"
+              className="w-full py-3 bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 disabled:opacity-60 text-white font-bold rounded-xl transition shadow-lg text-sm flex items-center justify-center gap-2"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
               <span>{submitting ? 'Verifying membership…' : 'Enter the Circle'}</span>
             </button>
           </form>
 
+          {/* --- Divider --- */}
+          <div className="flex items-center gap-3 my-6">
+            <span className="flex-1 h-px bg-white/10" />
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">New to the Circle?</span>
+            <span className="flex-1 h-px bg-white/10" />
+          </div>
+
+          {/* --- Become a member (payment = membership) --- */}
+          <div className={`rounded-2xl p-4 border ${notAMember ? 'border-yellow-400/50 bg-yellow-400/[0.06] ring-1 ring-yellow-400/30' : 'border-white/10 bg-white/[0.03]'}`}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-300 text-purple-950 flex items-center justify-center shadow">
+                  <Crown className="w-5 h-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-black text-white leading-none">Become a member</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Membership unlocks the Circle</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-lg font-black text-yellow-300 leading-none">$2<span className="text-xs text-slate-400 font-bold">/mo</span></p>
+              </div>
+            </div>
+
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 mt-3">
+              {PERKS.map((p) => (
+                <li key={p} className="flex items-start gap-1.5 text-[11px] text-slate-300">
+                  <Check className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+
+            <button
+              type="button"
+              onClick={onNavigatePay}
+              className="w-full mt-4 py-3 bg-gradient-to-r from-yellow-400 to-amber-300 hover:from-amber-300 hover:to-yellow-400 text-purple-950 font-black rounded-xl transition shadow-lg text-sm flex items-center justify-center gap-2"
+            >
+              <Crown className="w-4 h-4" />
+              <span>Become a member — $2/month</span>
+            </button>
+          </div>
+
           <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-center gap-2 text-[11px] text-slate-500">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Your membership is verified securely. Only paid members can see posts.</span>
+            <span>Secure payment. Your membership is verified automatically.</span>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CreditCard, MessageCircle, X, Phone, Users } from 'lucide-react';
+import { MessageCircle, X, Phone, Users } from 'lucide-react';
 
 const SUPPORT_PHONE = '+263772490374';
 const SUPPORT_NAME = 'Chairman Robson';
@@ -114,20 +114,11 @@ const FloatingActions = ({ onNavigate }) => {
 
         <Fab
           onClick={() => onNavigate?.('community')}
-          label="Enter the Alumni Circle"
-          text="Circle"
-          tone="text-purple-200"
-        >
-          <Users className="w-4 h-4" />
-        </Fab>
-
-        <Fab
-          onClick={() => onNavigate?.('payments')}
-          label="Make a membership payment"
-          text="Pay"
+          label="Join the Alumni Circle"
+          text="Join the Circle"
           tone="text-yellow-300"
         >
-          <CreditCard className="w-4 h-4" />
+          <Users className="w-4 h-4" />
         </Fab>
       </div>
     </div>
