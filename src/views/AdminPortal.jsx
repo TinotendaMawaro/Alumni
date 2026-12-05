@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import AlumniDirectory from './AlumniDirectory';
 import PaymentAdminView from './PaymentAdminView';
-import CommunityFeed from '../components/community/CommunityFeed';
+import CircleHub from '../components/community/CircleHub';
 import AdminSidebar from '../components/admin/AdminSidebar';
 import PieChart from '../components/admin/PieChart';
 import { useConnectionStatus } from '../hooks/useConnectionStatus';
@@ -293,7 +293,7 @@ const AdminPortal = ({ adminUser, alumniList, onLogout, onDeleteAlumnus, onEditA
           {section === 'payments' && <PaymentAdminView addToast={addToast} embedded />}
 
           {section === 'community' && (
-            <CommunityFeed
+            <CircleHub
               viewer={{ name: adminUser.name, email: adminUser.email, isAdmin: true }}
               onToast={addToast}
             />

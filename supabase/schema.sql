@@ -197,6 +197,150 @@ CREATE POLICY "community_comments_rw" ON public.community_comments FOR ALL USING
 CREATE POLICY "community_reactions_rw" ON public.community_reactions FOR ALL USING (true) WITH CHECK (true);
 
 -- =====================================================================
+-- Member profile photos
+-- ---------------------------------------------------------------------
+-- One row per member (lower-cased email). Photos are stored in the public
+-- Storage bucket `avatars`; avatar_url is the public URL (or, if the bucket
+-- is unavailable, a small inline data: URL).
+--
+-- SECURITY NOTE: open policies (anon key) to match the rest of this
+-- project — anyone with the anon key could overwrite another member's
+-- photo. For a hardened deployment, gate writes behind Supabase Auth.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS public.member_profiles (
+  email text PRIMARY KEY,
+  name text,
+  avatar_url text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.member_profiles ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "member_profiles_rw" ON public.member_profiles;
+CREATE POLICY "member_profiles_rw" ON public.member_profiles FOR ALL USING (true) WITH CHECK (true);
+
+-- Public bucket for the photos (2 MB cap; the app uploads ~30 KB JPEGs).
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('avatars', 'avatars', true, 2097152, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "avatars_public_read" ON storage.objects;
+DROP POLICY IF EXISTS "avatars_public_upload" ON storage.objects;
+CREATE POLICY "avatars_public_read" ON storage.objects FOR SELECT USING (bucket_id = 'avatars');
+CREATE POLICY "avatars_public_upload" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'avatars');
+
+-- =====================================================================
+-- Alumni Circle — photos in posts, statuses, channels and meetings
+-- ---------------------------------------------------------------------
+-- SECURITY NOTE: open policies (anon key) to match the rest of this
+-- project. For a hardened deployment, gate writes behind Supabase Auth.
+-- =====================================================================
+
+-- Channels: topic groups, each with its own feed.
+CREATE TABLE IF NOT EXISTS public.community_channels (
+  id text PRIMARY KEY,
+  name text NOT NULL,
+  description text DEFAULT '',
+  emoji text DEFAULT '💬',
+  created_by_email text NOT NULL,
+  created_by_name text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_community_channels_name ON public.community_channels (lower(name));
+
+CREATE TABLE IF NOT EXISTS public.community_channel_members (
+  id text PRIMARY KEY,
+  channel_id text NOT NULL REFERENCES public.community_channels(id) ON DELETE CASCADE,
+  member_email text NOT NULL,
+  member_name text,
+  role text NOT NULL DEFAULT 'member',   -- owner | member
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (channel_id, member_email)
+);
+CREATE INDEX IF NOT EXISTS idx_channel_members_channel ON public.community_channel_members(channel_id);
+
+-- Posts: optional photo, optional channel (NULL = main Circle feed).
+ALTER TABLE public.community_posts ADD COLUMN IF NOT EXISTS image_url text;
+ALTER TABLE public.community_posts ADD COLUMN IF NOT EXISTS channel_id text
+  REFERENCES public.community_channels(id) ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS idx_community_posts_channel ON public.community_posts(channel_id);
+
+-- Statuses: text-on-colour or photo updates that expire after 24 hours.
+CREATE TABLE IF NOT EXISTS public.community_statuses (
+  id text PRIMARY KEY,
+  author_email text NOT NULL,
+  author_name text NOT NULL,
+  body text DEFAULT '',
+  image_url text,
+  background text DEFAULT 'purple',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL DEFAULT (now() + interval '24 hours')
+);
+CREATE INDEX IF NOT EXISTS idx_community_statuses_expires ON public.community_statuses(expires_at);
+
+-- Meetings and RSVPs.
+CREATE TABLE IF NOT EXISTS public.community_meetings (
+  id text PRIMARY KEY,
+  title text NOT NULL,
+  description text DEFAULT '',
+  starts_at timestamptz NOT NULL,
+  duration_minutes integer NOT NULL DEFAULT 60,
+  mode text NOT NULL DEFAULT 'online',    -- online | in_person
+  location text DEFAULT '',               -- meeting link or venue
+  channel_id text REFERENCES public.community_channels(id) ON DELETE SET NULL,
+  host_email text NOT NULL,
+  host_name text,
+  status text NOT NULL DEFAULT 'scheduled', -- scheduled | cancelled
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_community_meetings_starts ON public.community_meetings(starts_at);
+
+CREATE TABLE IF NOT EXISTS public.community_meeting_rsvps (
+  id text PRIMARY KEY,
+  meeting_id text NOT NULL REFERENCES public.community_meetings(id) ON DELETE CASCADE,
+  member_email text NOT NULL,
+  member_name text,
+  response text NOT NULL,                 -- going | maybe | no
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (meeting_id, member_email)
+);
+CREATE INDEX IF NOT EXISTS idx_meeting_rsvps_meeting ON public.community_meeting_rsvps(meeting_id);
+
+ALTER TABLE public.community_channels ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.community_channel_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.community_statuses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.community_meetings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.community_meeting_rsvps ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "community_channels_rw" ON public.community_channels;
+DROP POLICY IF EXISTS "community_channel_members_rw" ON public.community_channel_members;
+DROP POLICY IF EXISTS "community_statuses_rw" ON public.community_statuses;
+DROP POLICY IF EXISTS "community_meetings_rw" ON public.community_meetings;
+DROP POLICY IF EXISTS "community_meeting_rsvps_rw" ON public.community_meeting_rsvps;
+
+CREATE POLICY "community_channels_rw" ON public.community_channels FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "community_channel_members_rw" ON public.community_channel_members FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "community_statuses_rw" ON public.community_statuses FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "community_meetings_rw" ON public.community_meetings FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "community_meeting_rsvps_rw" ON public.community_meeting_rsvps FOR ALL USING (true) WITH CHECK (true);
+
+-- Public bucket for photos in posts and statuses (5 MB cap; the app
+-- uploads resized JPEGs of ~100–300 KB).
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('community-media', 'community-media', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "community_media_public_read" ON storage.objects;
+DROP POLICY IF EXISTS "community_media_public_upload" ON storage.objects;
+CREATE POLICY "community_media_public_read" ON storage.objects FOR SELECT USING (bucket_id = 'community-media');
+CREATE POLICY "community_media_public_upload" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'community-media');
+
+-- =====================================================================
 -- Seed active payment method: ClickNPay only
 -- Run this ONCE on a fresh database.
 -- =====================================================================

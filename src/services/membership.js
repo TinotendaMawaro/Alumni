@@ -1,6 +1,15 @@
 import { getSupabase, isDemoMode } from './supabase';
 
-const padNumber = (n) => String(n).padStart(4, '0');
+// Membership numbers are shown as SCH0001, SCH0002, … (prefix + 4+ digits).
+export const MEMBERSHIP_PREFIX = 'SCH';
+export const formatMembershipCode = (n) => `${MEMBERSHIP_PREFIX}${String(n).padStart(4, '0')}`;
+
+/** Convert a stored code in the old style (e.g. "SHT-0001") to the current one. */
+export const normaliseMembershipCode = (code) => {
+  if (!code) return code;
+  const m = /^(?:SHT|SCH)-?(\d+)$/i.exec(String(code).trim());
+  return m ? formatMembershipCode(Number(m[1])) : code;
+};
 
 const readMaxMembershipNumber = async (client) => {
   const { data, error } = await client
@@ -31,7 +40,7 @@ export const assignMembershipNumber = async (payment, alumnus) => {
 
   if (isDemoMode) {
     const number = 1;
-    return { membershipNumber: number, membershipCode: `SHT-${padNumber(number)}`, alumnus };
+    return { membershipNumber: number, membershipCode: formatMembershipCode(number), alumnus };
   }
 
   const client = getSupabase();
@@ -40,7 +49,7 @@ export const assignMembershipNumber = async (payment, alumnus) => {
   const existingNumber = Number(metadata.membershipNumber);
 
   if (Number.isFinite(existingNumber) && existingNumber > 0) {
-    return { membershipNumber: existingNumber, membershipCode: `SHT-${padNumber(existingNumber)}`, alumnus };
+    return { membershipNumber: existingNumber, membershipCode: formatMembershipCode(existingNumber), alumnus };
   }
 
   const highest = await readMaxMembershipNumber(client);
@@ -66,7 +75,7 @@ export const assignMembershipNumber = async (payment, alumnus) => {
     if (error) throw error;
   }
 
-  return { membershipNumber, membershipCode: `SHT-${padNumber(membershipNumber)}`, alumnus };
+  return { membershipNumber, membershipCode: formatMembershipCode(membershipNumber), alumnus };
 };
 
 /**
@@ -87,7 +96,7 @@ export const findMembershipByEmail = async (email) => {
   for (const row of data || []) {
     const n = Number(row?.metadata?.membershipNumber);
     if (Number.isFinite(n) && n > 0) {
-      return { membershipNumber: n, membershipCode: `SHT-${padNumber(n)}` };
+      return { membershipNumber: n, membershipCode: formatMembershipCode(n) };
     }
   }
   return null;

@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from 'react';
 import { LogOut, Users, Award, Sparkles, Heart } from 'lucide-react';
 import MemberGate from '../components/community/MemberGate';
-import CommunityFeed from '../components/community/CommunityFeed';
+import CircleHub from '../components/community/CircleHub';
 import Confetti from '../components/community/Confetti';
 import Avatar from '../components/community/Avatar';
+import ProfilePhotoEditor from '../components/community/ProfilePhotoEditor';
 import { getMemberSession, setMemberSession, clearMemberSession } from '../services/community';
 import { fetchPayments } from '../services/payments';
+import { formatMembershipCode } from '../services/membership';
 
 const GUIDELINES = [
   'Be kind, professional and inclusive.',
@@ -36,7 +38,7 @@ const CommunityView = ({ addToast, onNavigate }) => {
                 name: p.alumniName,
                 email: p.alumniEmail,
                 membership: p.metadata?.membershipNumber
-                  ? `SHT-${String(p.metadata.membershipNumber).padStart(4, '0')}`
+                  ? formatMembershipCode(p.metadata.membershipNumber)
                   : null,
                 when: new Date(p.updatedAt || p.createdAt || 0).getTime(),
               });
@@ -80,7 +82,7 @@ const CommunityView = ({ addToast, onNavigate }) => {
       <div className="max-w-6xl mx-auto">
         {/* Welcome banner */}
         <div className="glass-strong p-5 rounded-2xl mb-5 flex flex-col sm:flex-row sm:items-center gap-4">
-          <Avatar name={member.name} email={member.email} size="lg" />
+          <ProfilePhotoEditor member={member} onToast={addToast} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-yellow-300">
               <Sparkles className="w-3.5 h-3.5" /> Alumni Circle
@@ -106,7 +108,7 @@ const CommunityView = ({ addToast, onNavigate }) => {
         <div className="flex flex-col lg:flex-row gap-5">
           {/* Feed */}
           <div className="flex-1 min-w-0">
-            <CommunityFeed viewer={viewer} onToast={addToast} />
+            <CircleHub viewer={viewer} onToast={addToast} />
           </div>
 
           {/* Sidebar */}

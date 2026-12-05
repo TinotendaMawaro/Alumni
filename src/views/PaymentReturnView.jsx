@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, XCircle, Loader2, RefreshCw, Home, CreditCard, Mail, Phone, Hash, Calendar, Users } from 'lucide-react';
 import { checkClickNPayOrderStatus } from '../services/clicknpay';
 import { fetchPayments, updatePaymentStatus } from '../services/payments';
-import { assignMembershipNumber } from '../services/membership';
+import { assignMembershipNumber, formatMembershipCode } from '../services/membership';
 import { setMemberSession } from '../services/community';
 
 const MembershipCard = ({ card, onDone }) => {
@@ -56,7 +56,7 @@ const MembershipCard = ({ card, onDone }) => {
     ctx.fillText('Status: ACTIVE  |  $2.00 USD per month', 28, 276);
 
     const link = document.createElement('a');
-    link.download = `SHT-Membership-${card.membershipCode}.png`;
+    link.download = `Membership-${card.membershipCode}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
   };
@@ -249,7 +249,7 @@ const PaymentReturnView = ({ addToast }) => {
             const n = Number(payment.metadata.membershipNumber);
             setMembership({
               membershipNumber: n,
-              membershipCode: `SHT-${String(n).padStart(4, '0')}`,
+              membershipCode: formatMembershipCode(n),
               alumnus: {
                 fullName: payment.alumni_name,
                 email: payment.alumni_email,

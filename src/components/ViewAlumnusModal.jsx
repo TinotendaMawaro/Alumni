@@ -1,4 +1,5 @@
 import { X, CheckCircle2, Mail, Phone, GraduationCap, Calendar, Briefcase, MapPin } from 'lucide-react';
+import Avatar from './community/Avatar';
 
 const ViewAlumnusModal = ({ alumnus, onClose }) => {
   if (!alumnus) return null;
@@ -15,9 +16,7 @@ const ViewAlumnusModal = ({ alumnus, onClose }) => {
         </button>
 
         <div className="flex items-center gap-3.5 mb-5 pb-4 border-b border-slate-800">
-          <div className="w-12 h-12 rounded-2xl bg-purple-800 text-yellow-400 font-mono font-black text-lg flex items-center justify-center border border-purple-500/40">
-            {alumnus.fullName ? alumnus.fullName.charAt(0) : 'S'}
-          </div>
+          <Avatar name={alumnus.fullName} email={alumnus.email} size="xl" />
           <div>
             <h3 className="text-base font-bold text-white">{alumnus.fullName}</h3>
             <p className="text-xs text-yellow-400 font-semibold">{alumnus.program}</p>

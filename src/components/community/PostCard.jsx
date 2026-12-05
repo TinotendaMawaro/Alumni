@@ -3,13 +3,14 @@ import {
   MessageCircle, Pin, PinOff, Trash2, Megaphone, SmilePlus,
   CheckCircle2, EyeOff, Clock, Send,
 } from 'lucide-react';
-import Avatar from './Avatar';
+import Avatar, { PhotoLightbox } from './Avatar';
 import { CATEGORY_MAP, TONE_CLASSES, REACTIONS, timeAgo } from '../../data/community';
 
 const PostCard = ({ post, viewer, actions }) => {
   const [showComments, setShowComments] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [commentText, setCommentText] = useState('');
+  const [viewPhoto, setViewPhoto] = useState(false);
 
   const cat = CATEGORY_MAP[post.category] || CATEGORY_MAP.general;
   const isAdmin = !!viewer?.isAdmin;
@@ -108,7 +109,24 @@ const PostCard = ({ post, viewer, actions }) => {
         </div>
 
         {/* Body */}
-        <p className="text-sm text-slate-200 leading-relaxed mt-3 whitespace-pre-wrap break-words">{post.body}</p>
+        {post.body && (
+          <p className="text-sm text-slate-200 leading-relaxed mt-3 whitespace-pre-wrap break-words">{post.body}</p>
+        )}
+        {post.imageUrl && (
+          <>
+            <button
+              type="button"
+              onClick={() => setViewPhoto(true)}
+              className="block mt-3 -mx-4 w-[calc(100%+2rem)] bg-black/30 focus:outline-none"
+              title="View photo"
+            >
+              <img src={post.imageUrl} alt={`Photo shared by ${post.authorName}`} loading="lazy" className="w-full max-h-[32rem] object-contain" />
+            </button>
+            {viewPhoto && (
+              <PhotoLightbox src={post.imageUrl} name={`Photo shared by ${post.authorName}`} full onClose={() => setViewPhoto(false)} />
+            )}
+          </>
+        )}
 
         {/* Reaction summary */}
         {summaryEntries.length > 0 && (

@@ -5,8 +5,12 @@ import PostCard from './PostCard';
 import { useCommunity } from '../../hooks/useCommunity';
 import { CATEGORIES } from '../../data/community';
 
-const CommunityFeed = ({ viewer, onToast }) => {
-  const { loading, busy, settings, posts, pendingCount, actions } = useCommunity(viewer, { onToast });
+/**
+ * channelId: null for the main feed, or a channel id for that channel's feed.
+ * lockedReason: when set, the composer is replaced by this message (e.g. "join to post").
+ */
+const CommunityFeed = ({ viewer, onToast, channelId = null, placeholder, lockedReason }) => {
+  const { loading, busy, settings, posts, pendingCount, actions } = useCommunity(viewer, { onToast, channelId });
   const [filter, setFilter] = useState('all'); // 'all' | category id | 'pending'
   const isAdmin = !!viewer?.isAdmin;
 
@@ -16,7 +20,7 @@ const CommunityFeed = ({ viewer, onToast }) => {
     return p.category === filter;
   });
 
-  const canPost = isAdmin || settings?.isOpen;
+  const canPost = (isAdmin || settings?.isOpen) && !lockedReason;
 
   if (loading) {
     return (
@@ -29,7 +33,7 @@ const CommunityFeed = ({ viewer, onToast }) => {
   return (
     <div className="space-y-4">
       {/* Admin control bar */}
-      {isAdmin && settings && (
+      {isAdmin && settings && !channelId && (
         <div className="glass p-4 rounded-2xl border border-white/15">
           <div className="flex items-center gap-2 mb-3">
             <Settings className="w-4 h-4 text-yellow-300" />
@@ -71,11 +75,11 @@ const CommunityFeed = ({ viewer, onToast }) => {
 
       {/* Composer */}
       {canPost ? (
-        <PostComposer viewer={viewer} onPublish={actions.publish} busy={busy} />
+        <PostComposer viewer={viewer} onPublish={actions.publish} busy={busy} placeholder={placeholder} onToast={onToast} />
       ) : (
         <div className="glass p-5 rounded-2xl border border-white/10 flex items-center gap-3 text-slate-300">
           <Lock className="w-5 h-5 text-yellow-300 flex-shrink-0" />
-          <p className="text-sm">The Circle is temporarily closed for new posts by the admins. You can still read along.</p>
+          <p className="text-sm">{lockedReason || 'The Circle is temporarily closed for new posts by the admins. You can still read along.'}</p>
         </div>
       )}
 

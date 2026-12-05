@@ -1,26 +1,62 @@
-import { useState } from 'react';
-import { Send, Megaphone } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Send, Megaphone, ImagePlus, X, Loader2 } from 'lucide-react';
 import Avatar from './Avatar';
 import { MEMBER_CATEGORIES, CATEGORY_MAP } from '../../data/community';
+import { resizeImage, uploadImage, validateImageFile } from '../../services/media';
 
 const MAX = 1000;
 
-const PostComposer = ({ viewer, onPublish, busy }) => {
+const PostComposer = ({ viewer, onPublish, busy, placeholder, onToast }) => {
   const [body, setBody] = useState('');
   const [category, setCategory] = useState('general');
   const [asAnnouncement, setAsAnnouncement] = useState(false);
+  const [photo, setPhoto] = useState(null); // { file, preview }
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef(null);
   const isAdmin = !!viewer?.isAdmin;
+
+  useEffect(() => () => photo && URL.revokeObjectURL(photo.preview), [photo]);
+
+  const pickPhoto = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const problem = validateImageFile(file);
+    if (problem) {
+      onToast?.(problem, 'error');
+      return;
+    }
+    setPhoto({ file, preview: URL.createObjectURL(file) });
+  };
 
   const submit = async (e) => {
     e.preventDefault();
     const text = body.trim();
-    if (!text) return;
-    const created = await onPublish(text, category, { asAnnouncement: isAdmin && asAnnouncement });
+    if (!text && !photo) return;
+
+    let imageUrl = null;
+    if (photo) {
+      setUploading(true);
+      try {
+        const blob = await resizeImage(photo.file, { maxSide: 1280 });
+        imageUrl = await uploadImage(blob, { bucket: 'community-media', prefix: `post-${viewer.email}` });
+      } catch (err) {
+        onToast?.(err.message || 'Could not upload the photo.', 'error');
+        setUploading(false);
+        return;
+      }
+      setUploading(false);
+    }
+
+    const created = await onPublish(text, category, { asAnnouncement: isAdmin && asAnnouncement, imageUrl });
     if (created) {
       setBody('');
+      setPhoto(null);
       setAsAnnouncement(false);
     }
   };
+
+  const working = busy || uploading;
 
   return (
     <form onSubmit={submit} className="glass p-4 rounded-2xl border border-white/15">
@@ -31,11 +67,37 @@ const PostComposer = ({ viewer, onPublish, busy }) => {
             value={body}
             onChange={(e) => setBody(e.target.value.slice(0, MAX))}
             rows={3}
-            placeholder={isAdmin ? 'Share an update or announcement with the Circle…' : `What's on your mind, ${viewer.name?.split(' ')[0] || 'friend'}?`}
+            placeholder={
+              placeholder ||
+              (isAdmin ? 'Share an update or announcement with the Circle…' : `What's on your mind, ${viewer.name?.split(' ')[0] || 'friend'}?`)
+            }
             className="input-field resize-none w-full"
           />
 
+          {photo && (
+            <div className="relative mt-2 inline-block">
+              <img src={photo.preview} alt="Selected photo" className="max-h-56 rounded-xl border border-white/10 object-contain bg-black/30" />
+              <button
+                type="button"
+                onClick={() => setPhoto(null)}
+                className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center"
+                aria-label="Remove photo"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-2 mt-3">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="flex items-center gap-1.5 text-xs font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 hover:bg-emerald-500/20 rounded-lg px-2.5 py-1.5"
+            >
+              <ImagePlus className="w-4 h-4" /> Photo
+            </button>
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={pickPhoto} />
+
             {!asAnnouncement && (
               <select
                 value={category}
@@ -66,11 +128,11 @@ const PostComposer = ({ viewer, onPublish, busy }) => {
 
             <button
               type="submit"
-              disabled={busy || !body.trim()}
+              disabled={working || (!body.trim() && !photo)}
               className="btn btn-secondary disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Send className="w-4 h-4" />
-              <span>{asAnnouncement ? 'Announce' : 'Post'}</span>
+              {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              <span>{uploading ? 'Uploading…' : asAnnouncement ? 'Announce' : 'Post'}</span>
             </button>
           </div>
           {!asAnnouncement && (

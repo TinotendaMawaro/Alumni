@@ -8,9 +8,10 @@
 // =====================================================================
 
 import { getSupabase, isDemoMode } from './supabase';
+import { selectRows, insertRow, upsertRow, updateRows, deleteRows } from './db';
 import { generateId } from '../utils/dbMapper';
+import { formatMembershipCode, normaliseMembershipCode } from './membership';
 
-const padNumber = (n) => String(n).padStart(4, '0');
 
 // ---------------------------------------------------------------------
 // Member session (client-side, per device)
@@ -20,7 +21,9 @@ const SESSION_KEY = 'sht_community_member_v1';
 export const getMemberSession = () => {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const member = raw ? JSON.parse(raw) : null;
+    if (member) member.membershipCode = normaliseMembershipCode(member.membershipCode);
+    return member;
   } catch {
     return null;
   }
@@ -54,7 +57,7 @@ export const verifyMember = async (email) => {
     // Allow exploring the UI locally without a database.
     return {
       ok: true,
-      member: { email: clean.toLowerCase(), name: clean.split('@')[0], membershipCode: 'SHT-DEMO' },
+      member: { email: clean.toLowerCase(), name: clean.split('@')[0], membershipCode: formatMembershipCode(1) },
     };
   }
 
@@ -86,7 +89,7 @@ export const verifyMember = async (email) => {
     member: {
       email: data[0].alumni_email || clean.toLowerCase(),
       name: name || clean.split('@')[0],
-      membershipCode: membershipNumber ? `SHT-${padNumber(membershipNumber)}` : null,
+      membershipCode: membershipNumber ? formatMembershipCode(membershipNumber) : null,
     },
   };
 };
@@ -98,9 +101,11 @@ const postFromDb = (r) => ({
   id: r.id,
   authorEmail: r.author_email,
   authorName: r.author_name,
-  authorMembership: r.author_membership,
+  authorMembership: normaliseMembershipCode(r.author_membership),
   category: r.category,
   body: r.body,
+  imageUrl: r.image_url || null,
+  channelId: r.channel_id || null,
   isPinned: r.is_pinned,
   isAnnouncement: r.is_announcement,
   status: r.status,
@@ -162,134 +167,88 @@ export const updateCommunitySettings = async (changes) => {
 };
 
 // ---------------------------------------------------------------------
-// Posts
+// Posts (main feed when channel_id is null, otherwise a channel's feed)
 // ---------------------------------------------------------------------
-export const fetchPosts = async () => {
-  if (isDemoMode) return [];
-  const client = getSupabase();
-  const { data, error } = await client
-    .from('community_posts')
-    .select('*')
-    .order('is_pinned', { ascending: false })
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message || 'Failed to load posts');
-  return (data || []).map(postFromDb);
-};
+export const fetchPosts = async () =>
+  (await selectRows('community_posts', { order: [['is_pinned', false], ['created_at', false]] })).map(postFromDb);
 
-export const createPost = async ({ author, category, body, isAnnouncement = false, status = 'approved', isPinned = false }) => {
-  if (isDemoMode) return null;
-  const client = getSupabase();
+export const createPost = async ({
+  author, category, body, imageUrl = null, channelId = null,
+  isAnnouncement = false, status = 'approved', isPinned = false,
+}) => {
   const payload = {
     id: generateId('post'),
-    author_email: author.email,
+    author_email: (author.email || '').toLowerCase(),
     author_name: author.name,
     author_membership: author.membershipCode || null,
     category,
-    body: body.trim(),
+    body: (body || '').trim(),
     is_announcement: isAnnouncement,
     is_pinned: isPinned,
     status,
   };
-  const { data, error } = await client.from('community_posts').insert([payload]).select();
-  if (error) throw new Error(error.message || 'Failed to publish post');
-  return data?.[0] ? postFromDb(data[0]) : null;
+  // Only send the newer columns when used, so plain text posts keep working
+  // on databases that have not run the latest schema yet.
+  if (imageUrl) payload.image_url = imageUrl;
+  if (channelId) payload.channel_id = channelId;
+  return postFromDb(await insertRow('community_posts', payload));
 };
 
 export const updatePost = async (id, changes) => {
-  if (isDemoMode) return { id, ...changes };
   const payload = { updated_at: new Date().toISOString() };
   if (changes.isPinned !== undefined) payload.is_pinned = changes.isPinned;
   if (changes.status !== undefined) payload.status = changes.status;
   if (changes.body !== undefined) payload.body = changes.body;
-  const client = getSupabase();
-  const { data, error } = await client.from('community_posts').update(payload).eq('id', id).select();
-  if (error) throw new Error(error.message || 'Failed to update post');
-  return data?.[0] ? postFromDb(data[0]) : { id, ...changes };
+  const rows = await updateRows('community_posts', { id }, payload);
+  return rows[0] ? postFromDb(rows[0]) : { id, ...changes };
 };
 
 export const deletePost = async (id) => {
-  if (isDemoMode) return { id };
-  const client = getSupabase();
-  const { error } = await client.from('community_posts').delete().eq('id', id);
-  if (error) throw new Error(error.message || 'Failed to delete post');
+  if (isDemoMode) {
+    // The database cascades these; demo storage has to do it by hand.
+    await deleteRows('community_comments', { post_id: id });
+    await deleteRows('community_reactions', { post_id: id });
+  }
+  await deleteRows('community_posts', { id });
   return { id };
 };
 
 // ---------------------------------------------------------------------
 // Comments
 // ---------------------------------------------------------------------
-export const fetchComments = async () => {
-  if (isDemoMode) return [];
-  const client = getSupabase();
-  const { data, error } = await client
-    .from('community_comments')
-    .select('*')
-    .order('created_at', { ascending: true });
-  if (error) throw new Error(error.message || 'Failed to load comments');
-  return (data || []).map(commentFromDb);
-};
+export const fetchComments = async () =>
+  (await selectRows('community_comments', { order: [['created_at', true]] })).map(commentFromDb);
 
-export const createComment = async ({ postId, author, body }) => {
-  if (isDemoMode) return null;
-  const client = getSupabase();
-  const payload = {
-    id: generateId('cmt'),
-    post_id: postId,
-    author_email: author.email,
-    author_name: author.name,
-    body: body.trim(),
-  };
-  const { data, error } = await client.from('community_comments').insert([payload]).select();
-  if (error) throw new Error(error.message || 'Failed to add comment');
-  return data?.[0] ? commentFromDb(data[0]) : null;
-};
+export const createComment = async ({ postId, author, body }) =>
+  commentFromDb(
+    await insertRow('community_comments', {
+      id: generateId('cmt'),
+      post_id: postId,
+      author_email: (author.email || '').toLowerCase(),
+      author_name: author.name,
+      body: body.trim(),
+    })
+  );
 
 export const deleteComment = async (id) => {
-  if (isDemoMode) return { id };
-  const client = getSupabase();
-  const { error } = await client.from('community_comments').delete().eq('id', id);
-  if (error) throw new Error(error.message || 'Failed to delete comment');
+  await deleteRows('community_comments', { id });
   return { id };
 };
 
 // ---------------------------------------------------------------------
-// Reactions (one per member per post; toggling an emoji removes it)
+// Reactions (one per member per post; picking the same emoji removes it)
 // ---------------------------------------------------------------------
-export const fetchReactions = async () => {
-  if (isDemoMode) return [];
-  const client = getSupabase();
-  const { data, error } = await client.from('community_reactions').select('*');
-  if (error) throw new Error(error.message || 'Failed to load reactions');
-  return (data || []).map(reactionFromDb);
-};
+export const fetchReactions = async () => (await selectRows('community_reactions')).map(reactionFromDb);
 
-/**
- * Set / change / clear a member's reaction on a post.
- * Passing the emoji the member already has removes it (toggle off).
- */
 export const setReaction = async ({ postId, memberEmail, emoji, currentEmoji }) => {
-  if (isDemoMode) return null;
-  const client = getSupabase();
-
   if (currentEmoji && currentEmoji === emoji) {
-    const { error } = await client
-      .from('community_reactions')
-      .delete()
-      .eq('post_id', postId)
-      .eq('member_email', memberEmail);
-    if (error) throw new Error(error.message || 'Failed to update reaction');
+    await deleteRows('community_reactions', { post_id: postId, member_email: memberEmail });
     return { removed: true };
   }
-
-  const payload = {
-    id: generateId('rx'),
-    post_id: postId,
-    member_email: memberEmail,
-    emoji,
-  };
-  const { error } = await client
-    .from('community_reactions')
-    .upsert(payload, { onConflict: 'post_id,member_email' });
-  if (error) throw new Error(error.message || 'Failed to update reaction');
+  await upsertRow(
+    'community_reactions',
+    { id: generateId('rx'), post_id: postId, member_email: memberEmail, emoji },
+    ['post_id', 'member_email']
+  );
   return { emoji };
 };

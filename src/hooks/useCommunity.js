@@ -16,8 +16,9 @@ import {
 /**
  * Loads and manages all Alumni Circle data for a given viewer.
  * viewer: { email, name, membershipCode, isAdmin }
+ * channelId: null for the main feed, or a channel's id for its feed.
  */
-export const useCommunity = (viewer, { onToast } = {}) => {
+export const useCommunity = (viewer, { onToast, channelId = null } = {}) => {
   const [settings, setSettings] = useState(null);
   const [rawPosts, setRawPosts] = useState([]);
   const [comments, setComments] = useState([]);
@@ -67,6 +68,7 @@ export const useCommunity = (viewer, { onToast } = {}) => {
     }, {});
 
     return rawPosts
+      .filter((p) => (p.channelId || null) === channelId)
       .filter((p) => {
         if (isAdmin) return true;
         if (p.status === 'approved') return true;
@@ -91,11 +93,11 @@ export const useCommunity = (viewer, { onToast } = {}) => {
           myReaction,
         };
       });
-  }, [rawPosts, comments, reactions, viewer, isAdmin]);
+  }, [rawPosts, comments, reactions, viewer, isAdmin, channelId]);
 
   const pendingCount = useMemo(
-    () => rawPosts.filter((p) => p.status === 'pending').length,
-    [rawPosts]
+    () => rawPosts.filter((p) => p.status === 'pending' && (p.channelId || null) === channelId).length,
+    [rawPosts, channelId]
   );
 
   // ---- Actions ----
@@ -112,13 +114,15 @@ export const useCommunity = (viewer, { onToast } = {}) => {
     }
   };
 
-  const publish = (body, category, { asAnnouncement = false } = {}) =>
+  const publish = (body, category, { asAnnouncement = false, imageUrl = null } = {}) =>
     withBusy(async () => {
       const requireApproval = settings?.requireApproval && !isAdmin;
       const created = await createPost({
         author: viewer,
         category: asAnnouncement ? 'announcement' : category,
         body,
+        imageUrl,
+        channelId,
         isAnnouncement: asAnnouncement,
         isPinned: asAnnouncement,
         status: requireApproval ? 'pending' : 'approved',
