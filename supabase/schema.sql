@@ -124,7 +124,7 @@ CREATE POLICY "Admin credentials are readable" ON public.admin_credentials FOR S
 CREATE POLICY "Admin credentials can be written" ON public.admin_credentials FOR ALL USING (true) WITH CHECK (true);
 
 -- =====================================================================
--- Alumni Circle — members-only community
+-- Alumni Community — members-only community
 -- ---------------------------------------------------------------------
 -- Only alumni with a 'paid' membership payment may join (verified
 -- client-side against the payments table). Admins moderate everything.
@@ -231,7 +231,7 @@ CREATE POLICY "avatars_public_read" ON storage.objects FOR SELECT USING (bucket_
 CREATE POLICY "avatars_public_upload" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'avatars');
 
 -- =====================================================================
--- Alumni Circle — photos in posts, statuses, channels and meetings
+-- Alumni Community — photos in posts, statuses, channels and meetings
 -- ---------------------------------------------------------------------
 -- SECURITY NOTE: open policies (anon key) to match the rest of this
 -- project. For a hardened deployment, gate writes behind Supabase Auth.
@@ -341,7 +341,7 @@ CREATE POLICY "community_media_public_read" ON storage.objects FOR SELECT USING 
 CREATE POLICY "community_media_public_upload" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'community-media');
 
 -- =====================================================================
--- Alumni Circle — Opportunities board, Marketplace and video stories
+-- Alumni Community — Opportunities board, Marketplace and video stories
 -- ---------------------------------------------------------------------
 -- Safe to re-run. SECURITY NOTE: open policies (anon key) to match the
 -- rest of this project. For a hardened deployment, gate writes behind
@@ -408,7 +408,7 @@ SET file_size_limit = 26214400,
 WHERE id = 'community-media';
 
 -- =====================================================================
--- Alumni Circle — members following each other
+-- Alumni Community — members following each other
 -- ---------------------------------------------------------------------
 -- Safe to re-run. Open policies (anon key) to match the rest of this
 -- project.
