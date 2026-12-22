@@ -106,7 +106,7 @@ const PostComposer = ({ viewer, onPublish, busy, placeholder, onToast }) => {
               >
                 {MEMBER_CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.emoji} {c.label}
+                    {c.label}
                   </option>
                 ))}
               </select>
@@ -136,7 +136,10 @@ const PostComposer = ({ viewer, onPublish, busy, placeholder, onToast }) => {
             </button>
           </div>
           {!asAnnouncement && (
-            <p className="text-[10px] text-slate-500 mt-1.5">{CATEGORY_MAP[category]?.hint}</p>
+            <p className="text-[10px] text-slate-500 mt-1.5 flex items-center gap-1">
+              {(() => { const C = CATEGORY_MAP[category]?.icon; return C ? <C className="w-3 h-3" /> : null; })()}
+              {CATEGORY_MAP[category]?.hint}
+            </p>
           )}
         </div>
       </div>

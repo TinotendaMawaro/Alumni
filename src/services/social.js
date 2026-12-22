@@ -27,7 +27,8 @@ const statusFromDb = (r) => ({
   authorEmail: r.author_email,
   authorName: r.author_name,
   body: r.body || '',
-  imageUrl: r.image_url || null,
+  imageUrl: r.image_url || null, // photo or video URL
+  mediaType: r.media_type === 'video' ? 'video' : r.image_url ? 'image' : 'text',
   background: STATUS_BACKGROUNDS[r.background] ? r.background : 'purple',
   createdAt: r.created_at,
   expiresAt: r.expires_at,
@@ -41,20 +42,25 @@ export const fetchStatuses = async () =>
     })
   ).map(statusFromDb);
 
-export const createStatus = async ({ author, body, imageUrl, background }) => {
+export const createStatus = async ({ author, body, imageUrl, videoUrl, background }) => {
   const now = new Date();
-  return statusFromDb(
-    await insertRow('community_statuses', {
-      id: generateId('st'),
-      author_email: lower(author.email),
-      author_name: author.name,
-      body: (body || '').trim(),
-      image_url: imageUrl || null,
-      background: background || 'purple',
-      created_at: now.toISOString(),
-      expires_at: new Date(now.getTime() + STATUS_HOURS * 3600 * 1000).toISOString(),
-    })
-  );
+  const row = {
+    id: generateId('st'),
+    author_email: lower(author.email),
+    author_name: author.name,
+    body: (body || '').trim(),
+    image_url: imageUrl || null,
+    background: background || 'purple',
+    created_at: now.toISOString(),
+    expires_at: new Date(now.getTime() + STATUS_HOURS * 3600 * 1000).toISOString(),
+  };
+  // media_type is only sent for videos, so photo/text statuses keep working
+  // on databases that have not run the latest schema yet.
+  if (videoUrl) {
+    row.image_url = videoUrl;
+    row.media_type = 'video';
+  }
+  return statusFromDb(await insertRow('community_statuses', row));
 };
 
 export const deleteStatus = (id) => deleteRows('community_statuses', { id });
@@ -86,7 +92,7 @@ const channelFromDb = (r) => ({
   id: r.id,
   name: r.name,
   description: r.description || '',
-  emoji: r.emoji || '💬',
+  emoji: r.emoji || 'chat', // icon key (older rows hold an emoji)
   createdByEmail: r.created_by_email,
   createdByName: r.created_by_name,
   createdAt: r.created_at,
@@ -118,7 +124,7 @@ export const createChannel = async ({ creator, name, description, emoji }) => {
       id: generateId('ch'),
       name: clean.slice(0, 40),
       description: (description || '').trim().slice(0, 200),
-      emoji: emoji || '💬',
+      emoji: emoji || 'chat',
       created_by_email: lower(creator.email),
       created_by_name: creator.name,
     })

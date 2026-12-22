@@ -130,7 +130,7 @@ export const useCommunity = (viewer, { onToast, channelId = null } = {}) => {
       if (created) {
         setRawPosts((prev) => [created, ...prev]);
         onToast?.(
-          requireApproval ? 'Posted! Awaiting admin approval.' : 'Posted to the Circle! 🎉',
+          requireApproval ? 'Posted! Awaiting admin approval.' : 'Posted to the Circle!',
           'success'
         );
       }

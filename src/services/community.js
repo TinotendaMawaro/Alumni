@@ -10,7 +10,7 @@
 import { getSupabase, isDemoMode } from './supabase';
 import { selectRows, insertRow, upsertRow, updateRows, deleteRows } from './db';
 import { generateId } from '../utils/dbMapper';
-import { formatMembershipCode, normaliseMembershipCode } from './membership';
+import { formatMembershipCode, normaliseMembershipCode, assignMembershipNumber } from './membership';
 
 
 // ---------------------------------------------------------------------
@@ -57,16 +57,22 @@ export const verifyMember = async (email) => {
     // Allow exploring the UI locally without a database.
     return {
       ok: true,
-      member: { email: clean.toLowerCase(), name: clean.split('@')[0], membershipCode: formatMembershipCode(1) },
+      member: {
+        email: clean.toLowerCase(),
+        name: clean.split('@')[0],
+        membershipCode: formatMembershipCode(1),
+        memberSince: new Date().toISOString(),
+      },
     };
   }
 
   const client = getSupabase();
   const { data, error } = await client
     .from('payments')
-    .select('alumni_name, alumni_email, metadata, status')
+    .select('id, alumni_name, alumni_email, metadata, status, created_at')
     .ilike('alumni_email', clean)
-    .eq('status', 'paid');
+    .eq('status', 'paid')
+    .order('created_at', { ascending: true });
 
   if (error) return { ok: false, reason: 'Could not verify membership right now. Please try again.' };
   if (!data || data.length === 0) {
@@ -76,12 +82,34 @@ export const verifyMember = async (email) => {
     };
   }
 
+  // A member keeps the first (lowest) number they were issued.
   let membershipNumber = 0;
+  let memberSince = null;
   let name = '';
   for (const row of data) {
     const n = Number(row?.metadata?.membershipNumber);
-    if (Number.isFinite(n) && n > 0 && n > membershipNumber) membershipNumber = n;
+    if (Number.isFinite(n) && n > 0 && (!membershipNumber || n < membershipNumber)) {
+      membershipNumber = n;
+      memberSince = row.metadata.membershipIssuedAt || row.created_at;
+    }
     if (!name && row.alumni_name) name = row.alumni_name;
+  }
+
+  // Paid but never numbered (e.g. marked paid by an admin): issue the next
+  // number now, so every paid member has one, and email it to them.
+  if (!membershipNumber) {
+    const first = data[0];
+    try {
+      const issued = await assignMembershipNumber(
+        { id: first.id, metadata: first.metadata || {} },
+        { email: first.alumni_email || clean, fullName: name }
+      );
+      membershipNumber = issued.membershipNumber;
+      memberSince = new Date().toISOString();
+      import('./email.js').then(({ requestMembershipEmail }) => requestMembershipEmail(first.alumni_email || clean));
+    } catch (err) {
+      console.warn('Could not issue a membership number at sign-in:', err);
+    }
   }
 
   return {
@@ -90,6 +118,7 @@ export const verifyMember = async (email) => {
       email: data[0].alumni_email || clean.toLowerCase(),
       name: name || clean.split('@')[0],
       membershipCode: membershipNumber ? formatMembershipCode(membershipNumber) : null,
+      memberSince: memberSince || data[0].created_at || null,
     },
   };
 };

@@ -3,11 +3,17 @@ import { Hash, Plus, ArrowLeft, Users, Loader2, LogIn, LogOut, Trash2, X } from 
 import Avatar from './Avatar';
 import CommunityFeed from './CommunityFeed';
 import ConfirmDialog from '../ConfirmDialog';
+import IconTile from '../ui/IconTile';
+import { CHANNEL_ICONS, channelIcon } from '../../data/icons';
 import {
   fetchChannels, fetchChannelMembers, createChannel, deleteChannel, joinChannel, leaveChannel,
 } from '../../services/social';
 
-const EMOJIS = ['💬', '💼', '🎓', '🍽️', '🏨', '✈️', '⚽', '🎉', '📚', '💡', '🤝', '❤️'];
+const ICON_KEYS = Object.keys(CHANNEL_ICONS);
+const ChannelBadge = ({ value, size }) => {
+  const c = channelIcon(value);
+  return <IconTile icon={c.icon} tone={c.tone} size={size} />;
+};
 const lower = (s) => String(s || '').toLowerCase();
 
 const ChannelsPanel = ({ viewer, onToast }) => {
@@ -102,7 +108,7 @@ const ChannelsPanel = ({ viewer, onToast }) => {
             <ArrowLeft className="w-3.5 h-3.5" /> All channels
           </button>
           <div className="flex items-start gap-3">
-            <span className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-2xl flex-shrink-0">{open.emoji}</span>
+            <ChannelBadge value={open.emoji} size="lg" />
             <div className="min-w-0 flex-1">
               <h3 className="text-lg font-black text-white truncate">{open.name}</h3>
               {open.description && <p className="text-xs text-slate-400 mt-0.5">{open.description}</p>}
@@ -189,7 +195,7 @@ const ChannelsPanel = ({ viewer, onToast }) => {
               setMembers((prev) => [...prev, owner]);
               setCreating(false);
               setOpenId(channel.id);
-              onToast?.(`Channel ${channel.name} created! 🎉`, 'success');
+              onToast?.(`Channel ${channel.name} created.`, 'success');
             }, 'Could not create the channel.')
           }
         />
@@ -209,7 +215,7 @@ const ChannelsPanel = ({ viewer, onToast }) => {
             return (
               <div key={ch.id} className="glass rounded-2xl border border-white/10 p-4 flex flex-col">
                 <button type="button" onClick={() => setOpenId(ch.id)} className="flex items-start gap-3 text-left">
-                  <span className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-xl flex-shrink-0">{ch.emoji}</span>
+                  <ChannelBadge value={ch.emoji} size="md" />
                   <span className="min-w-0">
                     <span className="block text-sm font-black text-white truncate">{ch.name}</span>
                     <span className="block text-[11px] text-slate-400 line-clamp-2">{ch.description || 'No description'}</span>
@@ -241,7 +247,7 @@ const ChannelsPanel = ({ viewer, onToast }) => {
 const CreateChannelForm = ({ busy, onCancel, onCreate }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [emoji, setEmoji] = useState(EMOJIS[0]);
+  const [emoji, setEmoji] = useState(ICON_KEYS[0]);
 
   return (
     <form
@@ -258,14 +264,16 @@ const CreateChannelForm = ({ busy, onCancel, onCreate }) => {
         </button>
       </div>
       <div className="flex flex-wrap gap-1.5">
-        {EMOJIS.map((e) => (
+        {ICON_KEYS.map((key) => (
           <button
-            key={e}
+            key={key}
             type="button"
-            onClick={() => setEmoji(e)}
-            className={`w-9 h-9 rounded-xl text-lg ${emoji === e ? 'bg-yellow-400/25 ring-2 ring-yellow-400' : 'bg-white/5 hover:bg-white/10'}`}
+            onClick={() => setEmoji(key)}
+            title={CHANNEL_ICONS[key].label}
+            aria-label={CHANNEL_ICONS[key].label}
+            className={`p-0.5 rounded-xl transition ${emoji === key ? 'ring-2 ring-yellow-400 scale-105' : 'opacity-70 hover:opacity-100'}`}
           >
-            {e}
+            <ChannelBadge value={key} size="sm" />
           </button>
         ))}
       </div>

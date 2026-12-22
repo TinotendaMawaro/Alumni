@@ -111,3 +111,50 @@ export const safeHttpUrl = (value) => {
     return null;
   }
 };
+
+// ---------------------------------------------------------------------
+// Video (status stories)
+// ---------------------------------------------------------------------
+export const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+export const MAX_VIDEO_SECONDS = 60;
+const DEMO_MAX_VIDEO_BYTES = 3 * 1024 * 1024; // browser storage is small
+
+const videoDuration = (file) =>
+  new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => {
+      URL.revokeObjectURL(url);
+      resolve(Number.isFinite(v.duration) ? v.duration : 0);
+    };
+    v.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(-1);
+    };
+    v.src = url;
+  });
+
+/** Returns an error message, or null when the video is acceptable. */
+export const validateVideoFile = async (file) => {
+  if (!file) return 'Please choose a video.';
+  if (!file.type?.startsWith('video/')) return 'Please choose a video file (MP4, WebM or MOV).';
+  if (file.size > MAX_VIDEO_BYTES) return 'That video is larger than 25 MB. Please trim it or choose a shorter one.';
+  if (isDemoMode && file.size > DEMO_MAX_VIDEO_BYTES) return 'In local demo mode videos must be under 3 MB.';
+  const seconds = await videoDuration(file);
+  if (seconds < 0) return 'That video could not be played in this browser. Try an MP4.';
+  if (seconds > MAX_VIDEO_SECONDS + 0.5) return `Stories can be up to ${MAX_VIDEO_SECONDS} seconds. This one is ${Math.round(seconds)}s.`;
+  return null;
+};
+
+/** Upload a video as-is and return its public URL. */
+export const uploadVideo = async (file, { bucket, prefix = 'video' }) => {
+  if (isDemoMode) return blobToDataUrl(file);
+  const ext = (file.name?.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+  const path = `${slug(prefix)}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await getSupabase()
+    .storage.from(bucket)
+    .upload(path, file, { contentType: file.type || 'video/mp4', cacheControl: '31536000', upsert: false });
+  if (error) throw new Error(`Could not upload the video: ${error.message}`);
+  return getSupabase().storage.from(bucket).getPublicUrl(path).data.publicUrl;
+};

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, X, Type, ImagePlus, Loader2, Trash2, ChevronLeft, ChevronRight, Send } from 'lucide-react';
+import { Plus, X, Type, ImagePlus, Clapperboard, Loader2, Trash2, ChevronLeft, ChevronRight, Send, Volume2, VolumeX } from 'lucide-react';
 import Avatar from './Avatar';
 import { timeAgo } from '../../data/community';
 import {
   fetchStatuses, createStatus, deleteStatus, getSeenStatuses, markStatusSeen,
   STATUS_BACKGROUNDS, STATUS_HOURS,
 } from '../../services/social';
-import { resizeImage, uploadImage, validateImageFile } from '../../services/media';
+import {
+  resizeImage, uploadImage, validateImageFile, validateVideoFile, uploadVideo, MAX_VIDEO_SECONDS,
+} from '../../services/media';
 
 const SLIDE_MS = 6000;
 const lower = (s) => String(s || '').toLowerCase();
@@ -63,7 +65,7 @@ const StatusBar = ({ viewer, onToast }) => {
     try {
       await deleteStatus(id);
       setStatuses((prev) => prev.filter((s) => s.id !== id));
-      onToast?.('Status deleted.', 'info');
+      onToast?.('Story deleted.', 'info');
     } catch (err) {
       onToast?.(err.message || 'Could not delete the status.', 'error');
     }
@@ -81,7 +83,7 @@ const StatusBar = ({ viewer, onToast }) => {
             </span>
           </span>
           <span className="text-[10px] font-semibold text-slate-300 truncate w-full text-center">
-            {mine ? 'Add more' : 'Your status'}
+            {mine ? 'Add more' : 'Your story'}
           </span>
         </button>
 
@@ -103,14 +105,14 @@ const StatusBar = ({ viewer, onToast }) => {
               </span>
             </span>
             <span className="text-[10px] font-semibold text-slate-300 truncate w-full text-center">
-              {g.mine ? 'My status' : g.name?.split(' ')[0]}
+              {g.mine ? 'My story' : g.name?.split(' ')[0]}
             </span>
           </button>
         ))}
 
         {groups.length === 0 && (
           <p className="self-center text-[11px] text-slate-500 pl-1">
-            No statuses yet. Share what you're up to. It disappears after {STATUS_HOURS} hours.
+            No stories yet. Share a photo, a short video or an update. It disappears after {STATUS_HOURS} hours.
           </p>
         )}
       </div>
@@ -124,7 +126,7 @@ const StatusBar = ({ viewer, onToast }) => {
             setStatuses((prev) => [...prev, s]);
             onSeen(s.id);
             setComposing(false);
-            onToast?.(`Status shared! It disappears in ${STATUS_HOURS} hours.`, 'success');
+            onToast?.(`Story shared. It disappears in ${STATUS_HOURS} hours.`, 'success');
           }}
         />
       )}
@@ -152,10 +154,23 @@ const StatusComposer = ({ viewer, onClose, onCreated, onToast }) => {
   const [body, setBody] = useState('');
   const [background, setBackground] = useState('purple');
   const [photo, setPhoto] = useState(null);
+  const [video, setVideo] = useState(null);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef(null);
+  const videoRef = useRef(null);
 
   useEffect(() => () => photo && URL.revokeObjectURL(photo.preview), [photo]);
+  useEffect(() => () => video && URL.revokeObjectURL(video.preview), [video]);
+
+  const pickVideo = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const problem = await validateVideoFile(file);
+    if (problem) return onToast?.(problem, 'error');
+    setVideo({ file, preview: URL.createObjectURL(file) });
+    setMode('video');
+  };
 
   const pick = (e) => {
     const file = e.target.files?.[0];
@@ -167,18 +182,21 @@ const StatusComposer = ({ viewer, onClose, onCreated, onToast }) => {
     setMode('photo');
   };
 
-  const canShare = mode === 'text' ? body.trim().length > 0 : !!photo;
+  const canShare = mode === 'text' ? body.trim().length > 0 : mode === 'video' ? !!video : !!photo;
 
   const share = async () => {
     if (!canShare || saving) return;
     setSaving(true);
     try {
       let imageUrl = null;
+      let videoUrl = null;
       if (mode === 'photo') {
         const blob = await resizeImage(photo.file, { maxSide: 1080 });
         imageUrl = await uploadImage(blob, { bucket: 'community-media', prefix: `status-${viewer.email}` });
+      } else if (mode === 'video') {
+        videoUrl = await uploadVideo(video.file, { bucket: 'community-media', prefix: `story-${viewer.email}` });
       }
-      onCreated(await createStatus({ author: viewer, body, imageUrl, background }));
+      onCreated(await createStatus({ author: viewer, body, imageUrl, videoUrl, background }));
     } catch (err) {
       onToast?.(err.message || 'Could not share your status.', 'error');
       setSaving(false);
@@ -189,7 +207,7 @@ const StatusComposer = ({ viewer, onClose, onCreated, onToast }) => {
     <div className="fixed inset-0 z-[90] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div className="w-full max-w-sm bg-slate-900 border border-white/10 rounded-3xl p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-black text-white">New status</h3>
+          <h3 className="text-sm font-black text-white">New story</h3>
           <button type="button" onClick={onClose} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center" aria-label="Close">
             <X className="w-4 h-4" />
           </button>
@@ -198,7 +216,9 @@ const StatusComposer = ({ viewer, onClose, onCreated, onToast }) => {
         <div className="flex gap-2 mb-3">
           <ModeButton active={mode === 'text'} onClick={() => setMode('text')} icon={Type} label="Text" />
           <ModeButton active={mode === 'photo'} onClick={() => (photo ? setMode('photo') : fileRef.current?.click())} icon={ImagePlus} label="Photo" />
+          <ModeButton active={mode === 'video'} onClick={() => (video ? setMode('video') : videoRef.current?.click())} icon={Clapperboard} label="Video" />
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={pick} />
+          <input ref={videoRef} type="file" accept="video/mp4,video/webm,video/quicktime,video/*" className="hidden" onChange={pickVideo} />
         </div>
 
         {/* Preview */}
@@ -212,6 +232,22 @@ const StatusComposer = ({ viewer, onClose, onCreated, onToast }) => {
                 autoFocus
                 className="w-full bg-transparent border-0 text-center text-xl font-black text-white placeholder-white/60 resize-none focus:outline-none focus:ring-0"
                 rows={5}
+              />
+            </div>
+          ) : mode === 'video' ? (
+            <div className="absolute inset-0 bg-black flex flex-col">
+              {video ? (
+                <video src={video.preview} className="flex-1 min-h-0 w-full object-contain" controls playsInline loop />
+              ) : (
+                <button type="button" onClick={() => videoRef.current?.click()} className="flex-1 text-slate-400 text-xs">
+                  Choose a video (up to {MAX_VIDEO_SECONDS}s)
+                </button>
+              )}
+              <input
+                value={body}
+                onChange={(e) => setBody(e.target.value.slice(0, 280))}
+                placeholder="Add a caption…"
+                className="m-2 input-field"
               />
             </div>
           ) : (
@@ -254,7 +290,7 @@ const StatusComposer = ({ viewer, onClose, onCreated, onToast }) => {
           className="w-full mt-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-purple-950 font-black text-sm flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-          {saving ? 'Sharing…' : 'Share status'}
+          {saving ? (mode === 'video' ? 'Uploading video…' : 'Sharing…') : 'Share story'}
         </button>
         <p className="text-[10px] text-slate-500 text-center mt-2">Visible to Circle members for {STATUS_HOURS} hours.</p>
       </div>
@@ -285,7 +321,11 @@ const StatusViewer = ({ groups, startGroup, viewer, seen, onSeen, onDelete, onCl
   const firstUnseen = (grp) => Math.max(0, grp ? grp.items.findIndex((i) => !seen.has(i.id)) : 0);
   const [i, setI] = useState(() => firstUnseen(groups[startGroup]));
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const playerRef = useRef(null);
   const item = group?.items[i];
+  const isVideo = item?.mediaType === 'video';
 
   const next = useCallback(() => {
     if (!group) return onClose();
@@ -311,7 +351,24 @@ const StatusViewer = ({ groups, startGroup, viewer, seen, onSeen, onDelete, onCl
   }, [item?.id]);
 
   useEffect(() => {
-    if (paused || !item) return undefined;
+    setVideoProgress(0);
+  }, [item?.id]);
+
+  // Videos advance when they end; everything else on a timer.
+  useEffect(() => {
+    const v = playerRef.current;
+    if (!isVideo || !v) return;
+    if (paused) v.pause();
+    else v.play().catch(() => {
+      // Autoplay with sound blocked: retry muted.
+      v.muted = true;
+      setMuted(true);
+      v.play().catch(() => {});
+    });
+  }, [paused, isVideo, item?.id]);
+
+  useEffect(() => {
+    if (paused || !item || isVideo) return undefined;
     const t = setTimeout(next, SLIDE_MS);
     return () => clearTimeout(t);
   }, [item, paused, next]);
@@ -334,7 +391,30 @@ const StatusViewer = ({ groups, startGroup, viewer, seen, onSeen, onDelete, onCl
     <div className="fixed inset-0 z-[90] bg-black flex items-center justify-center">
       <div className="relative w-full h-full sm:h-[90vh] sm:max-w-md sm:rounded-3xl overflow-hidden bg-slate-950">
         {/* Content */}
-        {item.imageUrl ? (
+        {isVideo ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black">
+            <video
+              key={item.id}
+              ref={playerRef}
+              src={item.imageUrl}
+              autoPlay
+              playsInline
+              muted={muted}
+              onEnded={next}
+              onError={next}
+              onTimeUpdate={(e) => {
+                const v = e.currentTarget;
+                if (v.duration) setVideoProgress(Math.min(100, (v.currentTime / v.duration) * 100));
+              }}
+              className="max-w-full max-h-full object-contain"
+            />
+            {item.body && (
+              <p className="absolute bottom-16 left-4 right-4 text-center text-sm font-semibold text-white bg-black/55 rounded-xl px-3 py-2 whitespace-pre-wrap break-words">
+                {item.body}
+              </p>
+            )}
+          </div>
+        ) : item.imageUrl ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black">
             <img src={item.imageUrl} alt={`${item.authorName}'s status`} className="max-w-full max-h-full object-contain" />
             {item.body && (
@@ -365,6 +445,8 @@ const StatusViewer = ({ groups, startGroup, viewer, seen, onSeen, onDelete, onCl
                   style={
                     idx < i
                       ? { width: '100%' }
+                      : idx === i && isVideo
+                      ? { width: `${videoProgress}%`, transition: 'width 250ms linear' }
                       : idx === i
                       ? { width: '100%', animation: `status-progress ${SLIDE_MS}ms linear`, animationPlayState: paused ? 'paused' : 'running' }
                       : { width: 0 }
@@ -379,6 +461,16 @@ const StatusViewer = ({ groups, startGroup, viewer, seen, onSeen, onDelete, onCl
               <p className="text-sm font-bold text-white truncate">{group.name}</p>
               <p className="text-[11px] text-white/70">{timeAgo(item.createdAt)}</p>
             </div>
+            {isVideo && (
+              <button
+                type="button"
+                onClick={() => setMuted((m) => !m)}
+                className="relative z-10 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"
+                aria-label={muted ? 'Unmute' : 'Mute'}
+              >
+                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              </button>
+            )}
             {canDelete && (
               <button
                 type="button"

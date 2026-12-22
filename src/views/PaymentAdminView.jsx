@@ -14,6 +14,7 @@ import {
   deletePayment,
 } from '../services/payments';
 import { checkClickNPayOrderStatus } from '../services/clicknpay';
+import { ensureMembershipForPayment } from '../services/membership';
 
 const PaymentAdminView = ({ addToast, embedded = false }) => {
   const [methods, setMethods] = useState([]);
@@ -100,10 +101,23 @@ const PaymentAdminView = ({ addToast, embedded = false }) => {
     }
   };
 
+  // A payment that becomes 'paid' gets the next membership number + card email.
+  const issueIfPaid = async (payment, status) => {
+    if (status !== 'paid' || !payment) return;
+    try {
+      const r = await ensureMembershipForPayment(payment);
+      if (r) addToast(`${payment.alumniName || payment.alumniEmail} is member ${r.membershipCode}.`, 'success');
+    } catch (err) {
+      console.error(err);
+      addToast('Payment saved, but the membership number could not be issued.', 'error');
+    }
+  };
+
   const handleStatusChange = async (id, status) => {
     try {
       await updatePaymentStatus(id, status);
       addToast('Payment status updated.', 'success');
+      await issueIfPaid(payments.find((p) => p.id === id), status);
       await loadPayments();
     } catch (error) {
       console.error(error);
@@ -122,8 +136,10 @@ const PaymentAdminView = ({ addToast, embedded = false }) => {
       const result = await checkClickNPayOrderStatus(ref);
       const normalized = (result.status || '').toUpperCase();
       const mappedStatus = normalized === 'SUCCESS' ? 'paid' : (normalized === 'FAILED' || normalized === 'ERROR') ? 'failed' : 'pending';
-      await updatePaymentStatus(payment.id, mappedStatus, { metadata: { ...payment.metadata, clicknPay: result.raw } });
+      const metadata = { ...payment.metadata, clicknPay: result.raw };
+      await updatePaymentStatus(payment.id, mappedStatus, { metadata });
       addToast(`ClickNPay status updated to ${mappedStatus}.`, 'success');
+      await issueIfPaid({ ...payment, metadata }, mappedStatus);
       await loadPayments();
     } catch (err) {
       console.error(err);

@@ -341,6 +341,73 @@ CREATE POLICY "community_media_public_read" ON storage.objects FOR SELECT USING 
 CREATE POLICY "community_media_public_upload" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'community-media');
 
 -- =====================================================================
+-- Alumni Circle — Opportunities board, Marketplace and video stories
+-- ---------------------------------------------------------------------
+-- Safe to re-run. SECURITY NOTE: open policies (anon key) to match the
+-- rest of this project. For a hardened deployment, gate writes behind
+-- Supabase Auth.
+-- =====================================================================
+
+-- Opportunities: jobs, internships, gigs, tenders, mentorship, partnerships.
+CREATE TABLE IF NOT EXISTS public.community_opportunities (
+  id text PRIMARY KEY,
+  type text NOT NULL DEFAULT 'job',        -- job | internship | gig | tender | mentorship | partnership
+  title text NOT NULL,
+  organisation text DEFAULT '',
+  location text DEFAULT '',
+  work_mode text NOT NULL DEFAULT 'onsite', -- onsite | remote | hybrid
+  description text DEFAULT '',
+  apply_url text DEFAULT '',
+  contact text DEFAULT '',
+  deadline date,
+  poster_email text NOT NULL,
+  poster_name text,
+  poster_membership text,
+  status text NOT NULL DEFAULT 'open',     -- open | closed
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_community_opportunities_created ON public.community_opportunities(created_at DESC);
+
+-- Marketplace listings.
+CREATE TABLE IF NOT EXISTS public.community_listings (
+  id text PRIMARY KEY,
+  title text NOT NULL,
+  description text DEFAULT '',
+  price numeric(12, 2),                    -- NULL = price on request
+  currency text NOT NULL DEFAULT 'USD',
+  price_note text DEFAULT '',
+  category text NOT NULL DEFAULT 'other',
+  condition text DEFAULT '',
+  location text DEFAULT '',
+  image_url text,
+  contact_phone text DEFAULT '',
+  seller_email text NOT NULL,
+  seller_name text,
+  seller_membership text,
+  status text NOT NULL DEFAULT 'available', -- available | sold
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_community_listings_created ON public.community_listings(created_at DESC);
+
+ALTER TABLE public.community_opportunities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.community_listings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "community_opportunities_rw" ON public.community_opportunities;
+DROP POLICY IF EXISTS "community_listings_rw" ON public.community_listings;
+CREATE POLICY "community_opportunities_rw" ON public.community_opportunities FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "community_listings_rw" ON public.community_listings FOR ALL USING (true) WITH CHECK (true);
+
+-- Video stories: statuses can hold a video (image_url holds its URL).
+ALTER TABLE public.community_statuses ADD COLUMN IF NOT EXISTS media_type text DEFAULT 'image';
+
+-- Let the community bucket accept short videos (25 MB cap).
+UPDATE storage.buckets
+SET file_size_limit = 26214400,
+    allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime']
+WHERE id = 'community-media';
+
+-- =====================================================================
 -- Seed active payment method: ClickNPay only
 -- Run this ONCE on a fresh database.
 -- =====================================================================

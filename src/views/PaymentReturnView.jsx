@@ -1,140 +1,64 @@
-import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, XCircle, Loader2, RefreshCw, Home, CreditCard, Mail, Phone, Hash, Calendar, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, XCircle, Loader2, RefreshCw, Home, Users } from 'lucide-react';
+import MemberCard, { MemberCardActions, MemberCardModal } from '../components/community/MemberCard';
 import { checkClickNPayOrderStatus } from '../services/clicknpay';
 import { fetchPayments, updatePaymentStatus } from '../services/payments';
 import { assignMembershipNumber, formatMembershipCode } from '../services/membership';
 import { setMemberSession } from '../services/community';
 
-const MembershipCard = ({ card, onDone }) => {
-  const cardRef = useRef(null);
-  const alumnus = card?.alumnus || {};
+const toMember = (card) => ({
+  email: (card?.alumnus?.email || '').toLowerCase(),
+  name: card?.alumnus?.fullName || 'Member',
+  membershipCode: card?.membershipCode,
+  memberSince: card?.memberSince || new Date().toISOString(),
+});
+
+const MembershipCard = ({ card, onDone, onToast }) => {
+  const member = toMember(card);
+  const [showModal, setShowModal] = useState(true);
 
   // Payment = membership: drop the new member straight into the Circle.
   const enterCircle = () => {
-    setMemberSession({
-      email: (alumnus.email || '').toLowerCase(),
-      name: alumnus.fullName || 'Member',
-      membershipCode: card.membershipCode,
-    });
+    setMemberSession(member);
     window.location.href = '/?view=community';
   };
 
-  const handleDownload = () => {
-    const node = cardRef.current;
-    if (!node) return;
-
-    const rect = node.getBoundingClientRect();
-    const canvas = document.createElement('canvas');
-    const scale = 2;
-    canvas.width = rect.width * scale;
-    canvas.height = rect.height * scale;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.scale(scale, scale);
-    ctx.fillStyle = '#1e1b4b';
-    ctx.fillRect(0, 0, rect.width, rect.height);
-
-    ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 15px system-ui, sans-serif';
-    ctx.fillText('School of Hospitality & Tourism Alumni', 28, 56);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 20px system-ui, sans-serif';
-    ctx.fillText('Membership Number', 28, 92);
-
-    ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 26px system-ui, sans-serif';
-    ctx.fillText(card.membershipCode, 28, 140);
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '14px system-ui, sans-serif';
-    ctx.fillText(`Name: ${alumnus.fullName || 'N/A'}`, 28, 180);
-    ctx.fillText(`Email: ${alumnus.email || 'N/A'}`, 28, 204);
-    ctx.fillText(`Phone: ${alumnus.whatsapp || 'N/A'}`, 28, 228);
-    ctx.fillText(`Issued: ${new Date().toLocaleDateString()}`, 28, 252);
-    ctx.fillText('Status: ACTIVE  |  $2.00 USD per month', 28, 276);
-
-    const link = document.createElement('a');
-    link.download = `Membership-${card.membershipCode}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-  };
-
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col md:flex-row gap-5 items-center">
-        <div
-          ref={cardRef}
-          className="w-full md:w-[420px] p-6 rounded-2xl border-2 border-yellow-400 shadow-2xl"
-          style={{
-            background: 'linear-gradient(135deg, #2e1065 0%, #4c1d95 55%, #1e1b4b 100%)',
-          }}
+    <div className="flex flex-col md:flex-row gap-6 items-center">
+      <MemberCard member={member} />
+
+      <div className="text-left space-y-3 w-full md:w-auto">
+        <p className="text-sm font-bold text-white">Your membership is active.</p>
+        <p className="text-xs text-slate-300 leading-relaxed max-w-xs">
+          Your membership number is <span className="font-mono font-bold text-yellow-400">{card.membershipCode}</span>.
+          We've emailed it with your digital card to <span className="text-white">{member.email || 'your inbox'}</span>.
+          Add a profile photo in the Circle and it appears on your card.
+        </p>
+        <button
+          onClick={enterCircle}
+          className="w-full py-3 bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 text-white font-black rounded-xl transition shadow-lg text-sm flex items-center justify-center gap-2"
         >
-          <p className="text-xs font-bold tracking-widest uppercase text-yellow-400">
-            School of Hospitality &amp; Tourism
-          </p>
-          <h3 className="text-xl font-black font-mono text-white uppercase mt-1">Membership Number</h3>
-
-          <div className="mt-4 border-t border-white/20 pt-4 space-y-1.5">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">Membership Number</p>
-            <p className="text-2xl font-black font-mono text-yellow-400 tracking-wider">
-              {card.membershipCode}
-            </p>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-1.5 text-xs text-slate-200">
-            <p className="flex items-center gap-2 truncate">
-              <span className="text-slate-400">Name:</span>
-              <span className="font-bold text-white truncate">{alumnus.fullName || 'N/A'}</span>
-            </p>
-            <p className="flex items-center gap-2 truncate">
-              <Mail className="w-3.5 h-3.5 text-slate-400" />
-              <span className="truncate">{alumnus.email || 'N/A'}</span>
-            </p>
-            <p className="flex items-center gap-2">
-              <Phone className="w-3.5 h-3.5 text-slate-400" />
-              <span>{alumnus.whatsapp || 'N/A'}</span>
-            </p>
-          </div>
-
-          <div className="mt-4 flex items-center justify-between border-t border-white/20 pt-3">
-            <span className="text-[11px] text-slate-300 flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5" />
-              {new Date().toLocaleDateString()}
-            </span>
-            <span className="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
-              <CreditCard className="w-3.5 h-3.5" />
-              ACTIVE &middot; $2/mo
-            </span>
-          </div>
-        </div>
-
-        <div className="text-left space-y-3">
-          <p className="text-sm font-bold text-white">Your membership is active.</p>
-          <p className="text-xs text-slate-300 leading-relaxed max-w-xs">
-            Keep your membership number <span className="font-mono font-bold text-yellow-400">{card.membershipCode}</span> for
-            reference. A confirmation has been emailed to <span className="text-white">{alumnus.email || 'your inbox'}</span>.
-          </p>
-          <button
-            onClick={enterCircle}
-            className="w-full py-3 bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 text-white font-black rounded-xl transition shadow-lg text-sm flex items-center justify-center gap-2"
-          >
-            <Users className="w-4 h-4" />
-            Enter the Alumni Circle
+          <Users className="w-4 h-4" />
+          Enter the Alumni Circle
+        </button>
+        <div className="flex flex-wrap gap-2">
+          <MemberCardActions member={member} onToast={onToast} compact />
+          <button onClick={onDone} className="btn btn-ghost text-xs">
+            <Home className="w-4 h-4" />
+            Home
           </button>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={handleDownload} className="btn btn-primary">
-              <CreditCard className="w-4 h-4" />
-              Download Card
-            </button>
-            <button onClick={onDone} className="btn btn-ghost">
-              <Home className="w-4 h-4" />
-              Back to Home
-            </button>
-          </div>
         </div>
       </div>
+
+      {showModal && (
+        <MemberCardModal
+          member={member}
+          onToast={onToast}
+          onClose={() => setShowModal(false)}
+          title={`Welcome, member ${card.membershipCode}!`}
+          subtitle="Your payment was received and your membership number has been issued. Save your card. You'll also find it in the Circle."
+        />
+      )}
     </div>
   );
 };
@@ -178,11 +102,13 @@ const PaymentReturnView = ({ addToast }) => {
       alumnus = null;
     }
 
-    if (!alumnus?.email && payment?.alumni_email) {
+    // The payment record is the source of truth for who paid.
+    if (payment?.alumniEmail) {
       alumnus = {
-        fullName: payment.alumni_name,
-        email: payment.alumni_email,
-        whatsapp: payment.alumni_whatsapp,
+        ...(alumnus || {}),
+        fullName: payment.alumniName || alumnus?.fullName,
+        email: payment.alumniEmail,
+        whatsapp: payment.alumniWhatsapp || alumnus?.whatsapp,
       };
     }
 
@@ -190,7 +116,7 @@ const PaymentReturnView = ({ addToast }) => {
 
     try {
       const result = await assignMembershipNumber(payment, alumnus);
-      setMembership({ ...result, alumnus });
+      setMembership({ ...result, alumnus, memberSince: new Date().toISOString() });
 
       const { sendMembershipCard } = await import('../services/email.js');
       sendMembershipCard(alumnus, result.membershipCode);
@@ -250,10 +176,11 @@ const PaymentReturnView = ({ addToast }) => {
             setMembership({
               membershipNumber: n,
               membershipCode: formatMembershipCode(n),
+              memberSince: payment.metadata.membershipIssuedAt || payment.createdAt,
               alumnus: {
-                fullName: payment.alumni_name,
-                email: payment.alumni_email,
-                whatsapp: payment.alumni_whatsapp,
+                fullName: payment.alumniName,
+                email: payment.alumniEmail,
+                whatsapp: payment.alumniWhatsapp,
               },
             });
           } else {
@@ -312,6 +239,7 @@ const PaymentReturnView = ({ addToast }) => {
             <MembershipCard
               card={membership}
               onDone={() => { window.location.href = '/'; }}
+              onToast={addToast}
             />
           </div>
         )}

@@ -127,7 +127,7 @@ const MeetingsPanel = ({ viewer, onToast }) => {
               setRsvps((prev) => [...prev, rsvp]);
               setCreating(false);
               setTab('upcoming');
-              onToast?.('Meeting scheduled! 📅', 'success');
+              onToast?.('Meeting scheduled.', 'success');
             }, 'Could not create the meeting.')
           }
         />
@@ -244,7 +244,7 @@ const MeetingCard = ({ meeting: m, rsvps, channel, viewer, busy, isPast, onRespo
             </span>
             {channel && (
               <span className="flex items-center gap-1 text-purple-200">
-                <Hash className="w-3.5 h-3.5" /> {channel.emoji} {channel.name}
+                <Hash className="w-3.5 h-3.5" /> {channel.name}
               </span>
             )}
           </div>
@@ -404,7 +404,7 @@ const CreateMeetingForm = ({ channels, busy, onCancel, onCreate }) => {
           <select value={channelId} onChange={(e) => setChannelId(e.target.value)} className="input-field mt-1">
             <option value="">Whole Circle</option>
             {channels.map((c) => (
-              <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>
+              <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
         </label>

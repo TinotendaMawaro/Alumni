@@ -262,3 +262,12 @@ body.screenshot-guard-active textarea {
 @media (prefers-reduced-motion: reduce) {
   .confetti-root { display: none; }
 }
+
+/* Premium icon finish: a finer, consistent stroke on every lucide icon
+   that uses the default weight (explicit strokeWidth props win). */
+svg.lucide[stroke-width="2"] {
+  stroke-width: 1.75;
+}
+svg.lucide {
+  flex-shrink: 0;
+}

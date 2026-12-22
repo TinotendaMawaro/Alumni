@@ -5,6 +5,13 @@ import {
 } from 'lucide-react';
 import Avatar, { PhotoLightbox } from './Avatar';
 import { CATEGORY_MAP, TONE_CLASSES, REACTIONS, timeAgo } from '../../data/community';
+import { reactionIcon } from '../../data/icons';
+
+const ReactionGlyph = ({ value, className = 'w-4 h-4' }) => {
+  const r = reactionIcon(value);
+  const Icon = r.icon;
+  return <Icon className={`${className} ${r.color}`} strokeWidth={1.9} fill={r.fill ? 'currentColor' : 'none'} />;
+};
 
 const PostCard = ({ post, viewer, actions }) => {
   const [showComments, setShowComments] = useState(false);
@@ -57,8 +64,8 @@ const PostCard = ({ post, viewer, actions }) => {
                   {post.authorMembership}
                 </span>
               )}
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${TONE_CLASSES[cat.tone]}`}>
-                {cat.emoji} {cat.label}
+              <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${TONE_CLASSES[cat.tone]}`}>
+                <cat.icon className="w-3 h-3" strokeWidth={2} /> {cat.label}
               </span>
             </div>
             <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
@@ -135,13 +142,13 @@ const PostCard = ({ post, viewer, actions }) => {
               <button
                 key={emoji}
                 onClick={() => actions.react(post.id, emoji)}
-                className={`text-xs px-2 py-1 rounded-full border transition ${
+                className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full border transition ${
                   post.myReaction === emoji
                     ? 'bg-purple-500/25 border-purple-400/50 text-white'
                     : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
                 }`}
               >
-                <span className="mr-1">{emoji}</span>{n}
+                <ReactionGlyph value={emoji} className="w-3.5 h-3.5" />{n}
               </button>
             ))}
           </div>
@@ -161,10 +168,11 @@ const PostCard = ({ post, viewer, actions }) => {
                 <button
                   key={emoji}
                   onClick={() => pickReaction(emoji)}
-                  className="text-lg hover:scale-125 transition-transform px-1"
-                  title={`React ${emoji}`}
+                  className="w-9 h-9 rounded-lg hover:bg-white/10 hover:scale-110 transition flex items-center justify-center"
+                  title={reactionIcon(emoji).label}
+                  aria-label={reactionIcon(emoji).label}
                 >
-                  {emoji}
+                  <ReactionGlyph value={emoji} className="w-5 h-5" />
                 </button>
               ))}
             </div>

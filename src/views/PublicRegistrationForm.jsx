@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, Mail, Phone, Calendar, Briefcase, MapPin, ChevronDown } from 'lucide-react';
+import { User, Mail, Phone, Calendar, Briefcase, MapPin, ChevronDown, ShieldCheck } from 'lucide-react';
 import Logo from '../components/Logo';
 import { getYearOptions } from '../utils/formatters';
 
@@ -243,7 +243,7 @@ const PublicRegistrationForm = ({ onSubmit, showSplash, setShowSplash, setSplash
           </form>
 
           <div className="mt-6 text-center text-[11px] text-purple-300/80 flex items-center justify-center gap-1.5">
-            <span className="w-3.5 h-3.5 text-yellow-400">🔒</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-yellow-400" strokeWidth={2} />
             <span>Your information is protected by standard data encryption protocols.</span>
           </div>
 

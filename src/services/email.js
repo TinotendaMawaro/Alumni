@@ -74,7 +74,33 @@ export const sendMembershipInvitation = async (alumnus) => {
   });
 };
 
+/**
+ * Ask the server (/api/membership-email) to email the member their number
+ * and digital card. The server reads the details from the database itself.
+ * @returns {{ success: boolean, error?: string, notConfigured?: boolean }}
+ */
+export const requestMembershipEmail = async (email, { resend = false } = {}) => {
+  try {
+    const res = await fetch('/api/membership-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, resend }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) return { success: true, ...data };
+    // 501: no RESEND_API_KEY. A 404 without a JSON error means there is no
+    // /api route at all (e.g. the local vite dev server).
+    const notConfigured = res.status === 501 || (res.status === 404 && !data.error);
+    return { success: false, error: data.error || 'Email failed', notConfigured };
+  } catch (error) {
+    // Local dev server (vite) has no /api functions.
+    return { success: false, error: error.message, notConfigured: true };
+  }
+};
+
 export const sendMembershipCard = async (alumnus, membershipNumber) => {
+  const viaServer = await requestMembershipEmail(alumnus.email);
+  if (viaServer.success || !viaServer.notConfigured) return viaServer;
   return sendEmail({
     to: alumnus.email,
     subject: `Welcome aboard! Membership No. ${membershipNumber}`,

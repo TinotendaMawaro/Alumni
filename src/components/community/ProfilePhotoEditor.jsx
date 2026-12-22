@@ -23,7 +23,7 @@ const ProfilePhotoEditor = ({ member, onToast }) => {
     setBusy(true);
     try {
       await uploadProfilePhoto(member.email, file, member.name);
-      onToast?.('Profile photo updated! 📸', 'success');
+      onToast?.('Profile photo updated.', 'success');
     } catch (err) {
       onToast?.(err.message || 'Could not upload your photo.', 'error');
     } finally {

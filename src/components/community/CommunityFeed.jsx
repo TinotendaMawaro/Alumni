@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, Settings, Lock, Sparkles, Inbox } from 'lucide-react';
+import { Loader2, Settings, Lock, Sparkles, Inbox, LayoutGrid, Hourglass } from 'lucide-react';
 import PostComposer from './PostComposer';
 import PostCard from './PostCard';
 import { useCommunity } from '../../hooks/useCommunity';
@@ -85,12 +85,12 @@ const CommunityFeed = ({ viewer, onToast, channelId = null, placeholder, lockedR
 
       {/* Filters */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
-        <FilterChip active={filter === 'all'} onClick={() => setFilter('all')} label="✨ All" />
+        <FilterChip active={filter === 'all'} onClick={() => setFilter('all')} icon={LayoutGrid} label="All" />
         {CATEGORIES.map((c) => (
-          <FilterChip key={c.id} active={filter === c.id} onClick={() => setFilter(c.id)} label={`${c.emoji} ${c.label}`} />
+          <FilterChip key={c.id} active={filter === c.id} onClick={() => setFilter(c.id)} icon={c.icon} label={c.label} />
         ))}
         {isAdmin && pendingCount > 0 && (
-          <FilterChip active={filter === 'pending'} onClick={() => setFilter('pending')} label={`⏳ Pending (${pendingCount})`} tone="amber" />
+          <FilterChip active={filter === 'pending'} onClick={() => setFilter('pending')} icon={Hourglass} label={`Pending (${pendingCount})`} tone="amber" />
         )}
       </div>
 
@@ -122,10 +122,10 @@ const CommunityFeed = ({ viewer, onToast, channelId = null, placeholder, lockedR
   );
 };
 
-const FilterChip = ({ active, onClick, label, tone = 'purple' }) => (
+const FilterChip = ({ active, onClick, label, icon: Icon, tone = 'purple' }) => (
   <button
     onClick={onClick}
-    className={`whitespace-nowrap text-xs font-bold px-3 py-1.5 rounded-full border transition flex-shrink-0 ${
+    className={`whitespace-nowrap inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border transition flex-shrink-0 ${
       active
         ? tone === 'amber'
           ? 'bg-amber-400 text-purple-950 border-amber-400'
@@ -133,6 +133,7 @@ const FilterChip = ({ active, onClick, label, tone = 'purple' }) => (
         : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
     }`}
   >
+    {Icon && <Icon className="w-3.5 h-3.5" strokeWidth={2} />}
     {label}
   </button>
 );

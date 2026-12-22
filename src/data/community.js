@@ -1,12 +1,17 @@
 // Shared constants for the Alumni Circle community feature.
+import {
+  MessagesSquare, Trophy, Briefcase, CalendarDays, HelpCircle, Megaphone, Lightbulb,
+} from 'lucide-react';
 
+// Ids are stored on posts, so existing ids ('general', 'jobs', …) are kept.
 export const CATEGORIES = [
-  { id: 'general', label: 'General', emoji: '💬', tone: 'purple', hint: 'Say hello & chat' },
-  { id: 'wins', label: 'Wins', emoji: '🏆', tone: 'amber', hint: 'Celebrate achievements' },
-  { id: 'jobs', label: 'Jobs', emoji: '💼', tone: 'sky', hint: 'Opportunities & referrals' },
-  { id: 'events', label: 'Events', emoji: '📅', tone: 'emerald', hint: 'Meetups & reunions' },
-  { id: 'questions', label: 'Questions', emoji: '❓', tone: 'rose', hint: 'Ask the community' },
-  { id: 'announcement', label: 'Announcement', emoji: '📢', tone: 'gold', hint: 'Official notice (admin)' },
+  { id: 'general', label: 'Discussion', icon: MessagesSquare, tone: 'purple', hint: 'Industry talk, ideas & conversation' },
+  { id: 'jobs', label: 'Opportunities', icon: Briefcase, tone: 'sky', hint: 'Jobs, referrals, gigs & leads' },
+  { id: 'advice', label: 'Career Advice', icon: Lightbulb, tone: 'indigo', hint: 'Ask for or share professional advice' },
+  { id: 'wins', label: 'Wins', icon: Trophy, tone: 'amber', hint: 'Promotions, launches & achievements' },
+  { id: 'events', label: 'Events', icon: CalendarDays, tone: 'emerald', hint: 'Conferences, meetups & reunions' },
+  { id: 'questions', label: 'Questions', icon: HelpCircle, tone: 'rose', hint: 'Ask the community' },
+  { id: 'announcement', label: 'Announcement', icon: Megaphone, tone: 'gold', hint: 'Official notice (admin)' },
 ];
 
 export const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
@@ -14,6 +19,7 @@ export const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]))
 // Categories a normal member may post in (announcements are admin-only).
 export const MEMBER_CATEGORIES = CATEGORIES.filter((c) => c.id !== 'announcement');
 
+// Stored values; rendered as icons via data/icons.js.
 export const REACTIONS = ['👍', '❤️', '🎉', '👏', '🔥'];
 
 // Tailwind class sets per category tone (chips / accents).
@@ -23,6 +29,7 @@ export const TONE_CLASSES = {
   sky: 'bg-sky-500/15 text-sky-200 border-sky-400/30',
   emerald: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30',
   rose: 'bg-rose-500/15 text-rose-200 border-rose-400/30',
+  indigo: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30',
   gold: 'bg-yellow-400/15 text-yellow-200 border-yellow-400/40',
 };
 

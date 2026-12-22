@@ -101,3 +101,21 @@ export const findMembershipByEmail = async (email) => {
   }
   return null;
 };
+
+/**
+ * Make sure a payment that is now 'paid' carries a membership number, then
+ * email the member their card. Safe to call repeatedly (idempotent).
+ * `payment` uses the app's camelCase shape (paymentFromDb).
+ */
+export const ensureMembershipForPayment = async (payment) => {
+  if (!payment?.alumniEmail) return null;
+  const alumnus = { fullName: payment.alumniName, email: payment.alumniEmail, whatsapp: payment.alumniWhatsapp };
+  const result = await assignMembershipNumber({ id: payment.id, metadata: payment.metadata || {} }, alumnus);
+  try {
+    const { sendMembershipCard } = await import('./email.js');
+    await sendMembershipCard(alumnus, result.membershipCode);
+  } catch {
+    /* email is best-effort */
+  }
+  return result;
+};

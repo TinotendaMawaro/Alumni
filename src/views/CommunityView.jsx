@@ -1,17 +1,20 @@
 import { useState, useEffect, useMemo } from 'react';
-import { LogOut, Users, Award, Sparkles, Heart } from 'lucide-react';
+import { LogOut, Users, Award, Sparkles, HeartHandshake, CreditCard } from 'lucide-react';
 import MemberGate from '../components/community/MemberGate';
 import CircleHub from '../components/community/CircleHub';
 import Confetti from '../components/community/Confetti';
 import Avatar from '../components/community/Avatar';
 import ProfilePhotoEditor from '../components/community/ProfilePhotoEditor';
-import { getMemberSession, setMemberSession, clearMemberSession } from '../services/community';
+import MemberCard, { MemberCardModal } from '../components/community/MemberCard';
+import IconTile from '../components/ui/IconTile';
+import { getMemberSession, setMemberSession, clearMemberSession, verifyMember } from '../services/community';
 import { fetchPayments } from '../services/payments';
 import { formatMembershipCode } from '../services/membership';
 
 const GUIDELINES = [
-  'Be kind, professional and inclusive.',
-  'Share wins, jobs, events and genuine questions.',
+  'Keep it professional, kind and inclusive.',
+  'Share insights, opportunities, wins and genuine questions.',
+  'Marketplace: honest listings only; deal directly and safely.',
   'No spam, hate speech or confidential data.',
   'Admins may remove posts that break these rules.',
 ];
@@ -20,6 +23,26 @@ const CommunityView = ({ addToast, onNavigate }) => {
   const [member, setMember] = useState(() => getMemberSession());
   const [celebrate, setCelebrate] = useState(false);
   const [paidMembers, setPaidMembers] = useState([]);
+  const [showCard, setShowCard] = useState(false);
+
+  // Refresh a saved sign-in in the background so it picks up a newly issued
+  // membership number and the member-since date.
+  useEffect(() => {
+    const saved = getMemberSession();
+    if (!saved?.email) return undefined;
+    let active = true;
+    verifyMember(saved.email)
+      .then((r) => {
+        if (!active || !r.ok) return;
+        const fresh = { ...saved, ...r.member, name: saved.name || r.member.name };
+        if (fresh.membershipCode !== saved.membershipCode || fresh.memberSince !== saved.memberSince) {
+          setMemberSession(fresh);
+          setMember(fresh);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // Load the paid-member directory (public within the Circle).
   useEffect(() => {
@@ -56,7 +79,8 @@ const CommunityView = ({ addToast, onNavigate }) => {
     setMemberSession(m);
     setMember(m);
     setCelebrate(true);
-    addToast?.(`Welcome to the Circle, ${m.name?.split(' ')[0] || 'member'}! 🎉`, 'success');
+    setShowCard(true);
+    addToast?.(`Welcome to the Circle, ${m.name?.split(' ')[0] || 'member'}!`, 'success');
     setTimeout(() => setCelebrate(false), 3000);
   };
 
@@ -98,6 +122,12 @@ const CommunityView = ({ addToast, onNavigate }) => {
             </div>
           </div>
           <button
+            onClick={() => setShowCard(true)}
+            className="self-start sm:self-center px-3 py-2 rounded-xl text-xs font-black text-purple-950 bg-gradient-to-r from-yellow-400 to-amber-300 hover:from-amber-300 hover:to-yellow-400 shadow transition flex items-center gap-1.5"
+          >
+            <CreditCard className="w-3.5 h-3.5" /> My card
+          </button>
+          <button
             onClick={handleLeave}
             className="self-start sm:self-center px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 border border-white/10 transition flex items-center gap-1.5"
           >
@@ -113,9 +143,13 @@ const CommunityView = ({ addToast, onNavigate }) => {
 
           {/* Sidebar */}
           <aside className="w-full lg:w-72 flex-shrink-0 space-y-4 order-first lg:order-last">
+            <button type="button" onClick={() => setShowCard(true)} className="hidden lg:block w-full text-left group" title="Open your member card">
+              <MemberCard member={member} className="transition group-hover:-translate-y-0.5 group-hover:shadow-yellow-400/20" />
+            </button>
+
             <div className="glass p-4 rounded-2xl border border-white/10">
               <div className="flex items-center gap-2 mb-3">
-                <Users className="w-4 h-4 text-purple-300" />
+                <IconTile icon={Users} tone="purple" size="xs" />
                 <h3 className="text-sm font-black text-white">Members</h3>
                 <span className="ml-auto text-xs font-bold text-yellow-300">{paidMembers.length}</span>
               </div>
@@ -137,7 +171,7 @@ const CommunityView = ({ addToast, onNavigate }) => {
 
             <div className="glass p-4 rounded-2xl border border-white/10">
               <div className="flex items-center gap-2 mb-2">
-                <Award className="w-4 h-4 text-yellow-300" />
+                <IconTile icon={Award} tone="gold" size="xs" />
                 <h3 className="text-sm font-black text-white">Community Guidelines</h3>
               </div>
               <ul className="space-y-1.5">
@@ -151,7 +185,7 @@ const CommunityView = ({ addToast, onNavigate }) => {
             </div>
 
             <div className="glass p-4 rounded-2xl border border-white/10 text-center">
-              <Heart className="w-5 h-5 mx-auto text-rose-400 mb-1.5" />
+              <div className="flex justify-center mb-2"><IconTile icon={HeartHandshake} tone="rose" size="sm" /></div>
               <p className="text-[11px] text-slate-400">
                 Your $2/month membership keeps this community — and student bursaries — alive. Thank you!
               </p>
@@ -159,6 +193,9 @@ const CommunityView = ({ addToast, onNavigate }) => {
           </aside>
         </div>
       </div>
+      {showCard && (
+        <MemberCardModal member={member} onToast={addToast} onClose={() => setShowCard(false)} />
+      )}
     </section>
   );
 };
