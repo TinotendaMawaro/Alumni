@@ -7,6 +7,7 @@ import Avatar from '../components/community/Avatar';
 import ProfilePhotoEditor from '../components/community/ProfilePhotoEditor';
 import MemberCard, { MemberCardModal } from '../components/community/MemberCard';
 import IconTile from '../components/ui/IconTile';
+import FollowButton, { FollowStats } from '../components/community/FollowButton';
 import { getMemberSession, setMemberSession, clearMemberSession, verifyMember } from '../services/community';
 import { fetchPayments } from '../services/payments';
 import { formatMembershipCode } from '../services/membership';
@@ -120,6 +121,7 @@ const CommunityView = ({ addToast, onNavigate }) => {
               )}
               <span className="text-[11px] text-slate-400">{member.email}</span>
             </div>
+            <FollowStats viewer={viewer} email={member.email} onToast={addToast} className="mt-1.5" />
           </div>
           <button
             onClick={() => setShowCard(true)}
@@ -157,10 +159,11 @@ const CommunityView = ({ addToast, onNavigate }) => {
                 {paidMembers.slice(0, 30).map((m) => (
                   <div key={m.email || m.name} className="flex items-center gap-2.5">
                     <Avatar name={m.name} email={m.email} size="sm" />
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold text-slate-100 truncate">{m.name}</p>
                       {m.membership && <p className="text-[10px] font-mono text-yellow-300/80">{m.membership}</p>}
                     </div>
+                    <FollowButton viewer={viewer} email={m.email} name={m.name} size="xs" onToast={addToast} />
                   </div>
                 ))}
                 {paidMembers.length === 0 && (

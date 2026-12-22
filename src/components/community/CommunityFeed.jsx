@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Loader2, Settings, Lock, Sparkles, Inbox, LayoutGrid, Hourglass } from 'lucide-react';
+import { Loader2, Settings, Lock, Sparkles, Inbox, LayoutGrid, Hourglass, UserCheck } from 'lucide-react';
+import { useFollows } from '../../services/follows';
 import PostComposer from './PostComposer';
 import PostCard from './PostCard';
 import { useCommunity } from '../../hooks/useCommunity';
@@ -11,12 +12,15 @@ import { CATEGORIES } from '../../data/community';
  */
 const CommunityFeed = ({ viewer, onToast, channelId = null, placeholder, lockedReason }) => {
   const { loading, busy, settings, posts, pendingCount, actions } = useCommunity(viewer, { onToast, channelId });
-  const [filter, setFilter] = useState('all'); // 'all' | category id | 'pending'
+  const [filter, setFilter] = useState('all'); // 'all' | 'following' | category id | 'pending'
+  const follows = useFollows();
+  const followingSet = new Set(follows.followingOf(viewer?.email).map((r) => r.following));
   const isAdmin = !!viewer?.isAdmin;
 
   const visiblePosts = posts.filter((p) => {
     if (filter === 'all') return true;
     if (filter === 'pending') return p.status === 'pending';
+    if (filter === 'following') return followingSet.has((p.authorEmail || '').toLowerCase());
     return p.category === filter;
   });
 
@@ -86,6 +90,9 @@ const CommunityFeed = ({ viewer, onToast, channelId = null, placeholder, lockedR
       {/* Filters */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
         <FilterChip active={filter === 'all'} onClick={() => setFilter('all')} icon={LayoutGrid} label="All" />
+        {follows.available && follows.loaded && (
+          <FilterChip active={filter === 'following'} onClick={() => setFilter('following')} icon={UserCheck} label={`Following (${followingSet.size})`} />
+        )}
         {CATEGORIES.map((c) => (
           <FilterChip key={c.id} active={filter === c.id} onClick={() => setFilter(c.id)} icon={c.icon} label={c.label} />
         ))}
@@ -99,16 +106,20 @@ const CommunityFeed = ({ viewer, onToast, channelId = null, placeholder, lockedR
         <div className="glass p-10 rounded-2xl border border-white/10 text-center">
           <Sparkles className="w-8 h-8 mx-auto mb-3 text-yellow-300/70" />
           <p className="text-sm font-bold text-white">
-            {filter === 'all' ? 'No posts yet. Be the first!' : 'Nothing here yet.'}
+            {filter === 'all' ? 'No posts yet. Be the first!' : filter === 'following' ? 'No posts from people you follow yet.' : 'Nothing here yet.'}
           </p>
           <p className="text-xs text-slate-400 mt-1">
-            {filter === 'all' ? 'Share a win, a job lead, or just say hello to the Circle.' : 'Try another category.'}
+            {filter === 'all'
+              ? 'Share a win, a job lead, or just say hello to the Circle.'
+              : filter === 'following'
+              ? 'Follow members from their posts or the Members list to see their updates here.'
+              : 'Try another category.'}
           </p>
         </div>
       ) : (
         <div className="space-y-3">
           {visiblePosts.map((post) => (
-            <PostCard key={post.id} post={post} viewer={viewer} actions={actions} />
+            <PostCard key={post.id} post={post} viewer={viewer} actions={actions} onToast={onToast} />
           ))}
         </div>
       )}

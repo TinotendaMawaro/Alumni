@@ -27,10 +27,14 @@ const MemberCard = ({ member, className = '' }) => {
   const photo = useProfilePhoto(member.email);
   const since = formatSince(member.memberSince);
 
+  // Every size is in cqw (1% of the card's own width), so the card keeps
+  // its proportions whether it is 260px in the sidebar or 420px in a modal.
+  const fs = (n) => ({ fontSize: `${n}cqw` });
+
   return (
     <div
       className={`relative w-full max-w-[420px] aspect-[1.586] rounded-[22px] overflow-hidden text-white shadow-2xl shadow-purple-950/60 select-none ${className}`}
-      style={{ background: 'linear-gradient(135deg, #2e1065 0%, #5b21b6 48%, #1e1b4b 100%)' }}
+      style={{ background: 'linear-gradient(135deg, #2e1065 0%, #5b21b6 48%, #1e1b4b 100%)', containerType: 'inline-size' }}
     >
       {/* Sheen + border */}
       <div className="absolute inset-0 rounded-[22px] ring-1 ring-inset ring-yellow-300/50" />
@@ -40,41 +44,55 @@ const MemberCard = ({ member, className = '' }) => {
 
       <div className="relative h-full flex flex-col p-[6%]">
         {/* Top row */}
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-[3cqw]">
           <div className="min-w-0">
-            <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.25em] text-yellow-300">School of Hospitality &amp; Tourism</p>
-            <p className="text-[11px] sm:text-xs font-black tracking-[0.18em] mt-0.5 flex items-center gap-1">
-              <Crown className="w-3.5 h-3.5 text-yellow-300" strokeWidth={2.2} /> ALUMNI MEMBER
+            <p className="font-bold uppercase tracking-[0.2em] text-yellow-300 whitespace-nowrap leading-tight" style={fs(2.3)}>
+              School of Hospitality &amp; Tourism
+            </p>
+            <p className="font-black tracking-[0.18em] mt-[0.8cqw] flex items-center gap-[1cqw] whitespace-nowrap" style={fs(2.9)}>
+              <Crown className="w-[1.2em] h-[1.2em] text-yellow-300" strokeWidth={2.2} /> ALUMNI MEMBER
             </p>
           </div>
-          <img src={LOGO} alt="" className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-cover ring-1 ring-white/30 flex-shrink-0" />
+          {/* The logo is landscape (248×160): show all of it on a white plate. */}
+          <span
+            className="aspect-[1.55] rounded-[1.8cqw] bg-white p-[1cqw] ring-1 ring-white/40 shadow flex items-center justify-center flex-shrink-0"
+            style={{ height: '11cqw' }}
+          >
+            <img src={LOGO} alt="School of Hospitality and Tourism" className="max-w-full max-h-full object-contain" />
+          </span>
         </div>
 
         {/* Identity */}
-        <div className="flex items-center gap-3.5 mt-auto">
+        <div className="flex items-center gap-[3.5cqw] mt-auto">
           {photo ? (
-            <img src={photo} alt="" className="w-[18%] aspect-square rounded-full object-cover ring-[3px] ring-yellow-300 flex-shrink-0" />
+            <img src={photo} alt="" className="w-[17%] aspect-square rounded-full object-cover ring-[3px] ring-yellow-300 flex-shrink-0" />
           ) : (
-            <span className={`w-[18%] aspect-square rounded-full bg-gradient-to-br ${avatarGradient(member.email || member.name)} ring-[3px] ring-yellow-300 flex items-center justify-center font-black text-lg sm:text-xl flex-shrink-0`}>
+            <span
+              className={`w-[17%] aspect-square rounded-full bg-gradient-to-br ${avatarGradient(member.email || member.name)} ring-[3px] ring-yellow-300 flex items-center justify-center font-black flex-shrink-0`}
+              style={fs(5)}
+            >
               {initialsOf(member.name)}
             </span>
           )}
           <div className="min-w-0">
-            <p className="text-base sm:text-lg font-black leading-tight truncate">{member.name}</p>
-            {since && <p className="text-[10px] sm:text-[11px] text-slate-300">Member since {since}</p>}
+            <p className="font-black leading-tight truncate" style={fs(4.4)}>{member.name}</p>
+            {since && <p className="text-slate-300 mt-[0.5cqw]" style={fs(2.6)}>Member since {since}</p>}
           </div>
         </div>
 
         {/* Number */}
-        <div className="flex items-end justify-between gap-3 mt-[5%]">
-          <div>
-            <p className="text-[8px] sm:text-[9px] uppercase tracking-[0.25em] text-indigo-200">Membership No.</p>
-            <p className="font-mono font-black text-yellow-300 text-xl sm:text-2xl tracking-[0.18em] leading-none mt-1">
+        <div className="flex items-end justify-between gap-[3cqw] mt-[5%]">
+          <div className="min-w-0">
+            <p className="uppercase tracking-[0.25em] text-indigo-200" style={fs(2.1)}>Membership No.</p>
+            <p className="font-mono font-black text-yellow-300 tracking-[0.18em] leading-none mt-[1cqw]" style={fs(5.8)}>
               {member.membershipCode || 'PENDING'}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-300 bg-emerald-400/10 border border-emerald-300/30 rounded-full px-2 py-1">
-            <BadgeCheck className="w-3 h-3" strokeWidth={2.2} /> Active
+          <span
+            className="inline-flex items-center gap-[1cqw] font-black uppercase tracking-wider text-emerald-300 bg-emerald-400/10 border border-emerald-300/30 rounded-full px-[2cqw] py-[1cqw] flex-shrink-0"
+            style={fs(2.4)}
+          >
+            <BadgeCheck className="w-[1.2em] h-[1.2em]" strokeWidth={2.2} /> Active
           </span>
         </div>
       </div>
@@ -149,11 +167,18 @@ export const downloadMemberCard = async (member, photoUrl) => {
   ctx.fillText('ALUMNI MEMBER', P, P + 64);
 
   if (logo) {
-    ctx.save();
-    roundRect(ctx, W - P - 92, P, 92, 92, 18);
-    ctx.clip();
-    ctx.drawImage(logo, W - P - 92, P, 92, 92);
-    ctx.restore();
+    // White plate sized to the logo's own proportions, so nothing is cropped.
+    const plateH = 104;
+    const plateW = Math.round(plateH * (logo.naturalWidth / logo.naturalHeight || 1.55));
+    const px0 = W - P - plateW;
+    roundRect(ctx, px0, P - 8, plateW, plateH, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    const pad = 8;
+    const scale = Math.min((plateW - pad * 2) / logo.naturalWidth, (plateH - pad * 2) / logo.naturalHeight);
+    const lw = logo.naturalWidth * scale;
+    const lh = logo.naturalHeight * scale;
+    ctx.drawImage(logo, px0 + (plateW - lw) / 2, P - 8 + (plateH - lh) / 2, lw, lh);
   }
 
   // Photo / initials

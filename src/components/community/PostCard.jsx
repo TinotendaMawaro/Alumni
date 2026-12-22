@@ -4,6 +4,7 @@ import {
   CheckCircle2, EyeOff, Clock, Send,
 } from 'lucide-react';
 import Avatar, { PhotoLightbox } from './Avatar';
+import FollowButton from './FollowButton';
 import { CATEGORY_MAP, TONE_CLASSES, REACTIONS, timeAgo } from '../../data/community';
 import { reactionIcon } from '../../data/icons';
 
@@ -13,7 +14,7 @@ const ReactionGlyph = ({ value, className = 'w-4 h-4' }) => {
   return <Icon className={`${className} ${r.color}`} strokeWidth={1.9} fill={r.fill ? 'currentColor' : 'none'} />;
 };
 
-const PostCard = ({ post, viewer, actions }) => {
+const PostCard = ({ post, viewer, actions, onToast }) => {
   const [showComments, setShowComments] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [commentText, setCommentText] = useState('');
@@ -59,6 +60,7 @@ const PostCard = ({ post, viewer, actions }) => {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-bold text-white text-sm truncate">{post.authorName}</span>
+              <FollowButton viewer={viewer} email={post.authorEmail} name={post.authorName} size="xs" onToast={onToast} />
               {post.authorMembership && (
                 <span className="text-[10px] font-mono font-bold text-yellow-300 bg-yellow-400/10 border border-yellow-400/25 px-1.5 py-0.5 rounded">
                   {post.authorMembership}

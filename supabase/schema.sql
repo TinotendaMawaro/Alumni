@@ -408,6 +408,29 @@ SET file_size_limit = 26214400,
 WHERE id = 'community-media';
 
 -- =====================================================================
+-- Alumni Circle — members following each other
+-- ---------------------------------------------------------------------
+-- Safe to re-run. Open policies (anon key) to match the rest of this
+-- project.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS public.community_follows (
+  id text PRIMARY KEY,
+  follower_email text NOT NULL,
+  follower_name text,
+  following_email text NOT NULL,
+  following_name text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (follower_email, following_email),
+  CHECK (follower_email <> following_email)
+);
+CREATE INDEX IF NOT EXISTS idx_community_follows_following ON public.community_follows(following_email);
+
+ALTER TABLE public.community_follows ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "community_follows_rw" ON public.community_follows;
+CREATE POLICY "community_follows_rw" ON public.community_follows FOR ALL USING (true) WITH CHECK (true);
+
+-- =====================================================================
 -- Seed active payment method: ClickNPay only
 -- Run this ONCE on a fresh database.
 -- =====================================================================
