@@ -166,7 +166,7 @@ const DEFAULT_SETTINGS = {
   isOpen: true,
   requireApproval: false,
   welcomeMessage:
-    'Welcome to the Alumni Circle — connect, celebrate wins, share opportunities and keep the SHT family strong.',
+    'Welcome to the Alumni Circle. Connect, celebrate wins, share opportunities and keep the SHT family strong.',
 };
 
 export const fetchCommunitySettings = async () => {

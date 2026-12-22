@@ -99,7 +99,7 @@ const CommunityFeed = ({ viewer, onToast, channelId = null, placeholder, lockedR
         <div className="glass p-10 rounded-2xl border border-white/10 text-center">
           <Sparkles className="w-8 h-8 mx-auto mb-3 text-yellow-300/70" />
           <p className="text-sm font-bold text-white">
-            {filter === 'all' ? 'No posts yet — be the first!' : 'Nothing here yet.'}
+            {filter === 'all' ? 'No posts yet. Be the first!' : 'Nothing here yet.'}
           </p>
           <p className="text-xs text-slate-400 mt-1">
             {filter === 'all' ? 'Share a win, a job lead, or just say hello to the Circle.' : 'Try another category.'}

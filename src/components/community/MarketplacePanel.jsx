@@ -25,7 +25,7 @@ export const LISTING_CATEGORIES = [
   { id: 'other', label: 'Other', icon: Gem, tone: 'gold' },
 ];
 const CAT_MAP = Object.fromEntries(LISTING_CATEGORIES.map((c) => [c.id, c]));
-const CONDITIONS = { '': 'Not applicable', new: 'New', used: 'Used – like new', fair: 'Used – fair' };
+const CONDITIONS = { '': 'Not applicable', new: 'New', used: 'Used, like new', fair: 'Used, fair condition' };
 const CURRENCIES = ['USD', 'ZWG', 'ZAR'];
 const lower = (s) => String(s || '').toLowerCase();
 

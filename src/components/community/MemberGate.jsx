@@ -129,7 +129,7 @@ const MemberGate = ({ onJoin, onNavigatePay }) => {
               className="w-full mt-4 py-3 bg-gradient-to-r from-yellow-400 to-amber-300 hover:from-amber-300 hover:to-yellow-400 text-purple-950 font-black rounded-xl transition shadow-lg text-sm flex items-center justify-center gap-2"
             >
               <Crown className="w-4 h-4" />
-              <span>Become a member — $2/month</span>
+              <span>Become a member for $2/month</span>
             </button>
           </div>
 

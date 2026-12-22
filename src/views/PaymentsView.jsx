@@ -22,7 +22,7 @@ const PaymentsView = ({ addToast, registeredAlumnus }) => {
           currency: payload.currency,
           customerEmail: payload.alumniEmail,
           customerPhone: payload.alumniWhatsapp,
-          description: `Alumni Membership - ${payload.alumniName}`,
+          description: `Alumni Membership for ${payload.alumniName}`,
           clientReference,
         });
 
@@ -97,7 +97,7 @@ const PaymentsView = ({ addToast, registeredAlumnus }) => {
             Alumni Membership
           </h2>
           <p className="text-xs text-slate-300 mt-1 max-w-md mx-auto">
-            Membership is <span className="font-bold text-yellow-400">$2 per month</span> and unlocks the private <span className="font-bold text-yellow-400">Alumni Circle</span>. You may pay any amount — your membership number is issued immediately after payment.
+            Membership is <span className="font-bold text-yellow-400">$2 per month</span> and unlocks the private <span className="font-bold text-yellow-400">Alumni Circle</span>. You may pay any amount. Your membership number is issued immediately after payment.
           </p>
         </div>
 

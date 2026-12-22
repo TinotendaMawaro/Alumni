@@ -95,7 +95,7 @@ const AdminLogin = ({ onLogin }) => {
           <h3 className="text-2xl font-black font-mono text-white">Set Your Password</h3>
           <p className="text-xs text-slate-400 mt-1">
             First-time sign in for <span className="text-slate-200 font-semibold">{setup.email}</span>.
-            Choose a permanent password — the default passkey will no longer work after this.
+            Choose a permanent password. The default passkey will no longer work after this.
           </p>
         </div>
 

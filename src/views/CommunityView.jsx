@@ -187,7 +187,7 @@ const CommunityView = ({ addToast, onNavigate }) => {
             <div className="glass p-4 rounded-2xl border border-white/10 text-center">
               <div className="flex justify-center mb-2"><IconTile icon={HeartHandshake} tone="rose" size="sm" /></div>
               <p className="text-[11px] text-slate-400">
-                Your $2/month membership keeps this community — and student bursaries — alive. Thank you!
+                Your $2/month membership keeps this community and student bursaries alive. Thank you!
               </p>
             </div>
           </aside>

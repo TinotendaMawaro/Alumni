@@ -236,7 +236,7 @@ const MeetingCard = ({ meeting: m, rsvps, channel, viewer, busy, isPast, onRespo
 
           <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[11px] text-slate-300">
             <span className="flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-slate-400" /> {time(start)} – {time(end)}
+              <Clock className="w-3.5 h-3.5 text-slate-400" /> {time(start)} to {time(end)}
             </span>
             <span className="flex items-center gap-1">
               {m.mode === 'online' ? <Video className="w-3.5 h-3.5 text-sky-300" /> : <MapPin className="w-3.5 h-3.5 text-rose-300" />}

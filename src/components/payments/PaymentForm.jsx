@@ -154,8 +154,8 @@ const PaymentForm = ({ methods, onSubmit, addToast, defaultAmount, prefill }) =>
         )}
         {suggested > 0 && (
           <p className="text-[11px] text-slate-300">
-            Suggested membership fee is <span className="font-bold text-yellow-400">$2.00 USD every month</span> —
-            you can pay a different amount if you wish.
+            Suggested membership fee is <span className="font-bold text-yellow-400">$2.00 USD every month</span>.
+            You can pay a different amount if you wish.
           </p>
         )}
       </div>

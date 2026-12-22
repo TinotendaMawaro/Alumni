@@ -61,7 +61,7 @@ export const sendWelcomeEmail = async (alumnus) => {
 export const sendMembershipInvitation = async (alumnus) => {
   return sendEmail({
     to: alumnus.email,
-    subject: 'Activate your SHT Alumni Membership - $2/month',
+    subject: 'Activate your SHT Alumni Membership for $2/month',
     templateParams: {
       name: alumnus.fullName,
       email: alumnus.email,

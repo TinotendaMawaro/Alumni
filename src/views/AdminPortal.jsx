@@ -248,7 +248,7 @@ const AdminPortal = ({ adminUser, alumniList, onLogout, onDeleteAlumnus, onEditA
                 <Panel title="Alumni by Programme" subtitle="Top programmes in the directory">
                   <PieChart data={programData} centerLabel="Alumni" emptyText="No alumni registered yet" />
                 </Panel>
-                <Panel title="Revenue — Last 6 Months" subtitle={`Paid amounts in ${currency}`}>
+                <Panel title="Revenue in the Last 6 Months" subtitle={`Paid amounts in ${currency}`}>
                   <MonthlyBars rows={monthlyRevenue} />
                 </Panel>
               </div>
