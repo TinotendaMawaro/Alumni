@@ -14,7 +14,7 @@ import {
 } from '../services/community';
 
 /**
- * Loads and manages all Alumni Circle data for a given viewer.
+ * Loads and manages all Alumni Community data for a given viewer.
  * viewer: { email, name, membershipCode, isAdmin }
  * channelId: null for the main feed, or a channel's id for its feed.
  */
@@ -130,7 +130,7 @@ export const useCommunity = (viewer, { onToast, channelId = null } = {}) => {
       if (created) {
         setRawPosts((prev) => [created, ...prev]);
         onToast?.(
-          requireApproval ? 'Posted! Awaiting admin approval.' : 'Posted to the Circle!',
+          requireApproval ? 'Posted! Awaiting admin approval.' : 'Posted to the Community!',
           'success'
         );
       }

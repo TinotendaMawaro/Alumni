@@ -29,7 +29,7 @@ const CommunityFeed = ({ viewer, onToast, channelId = null, placeholder, lockedR
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20 text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading the Circle…
+        <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading the Community…
       </div>
     );
   }
@@ -41,7 +41,7 @@ const CommunityFeed = ({ viewer, onToast, channelId = null, placeholder, lockedR
         <div className="glass p-4 rounded-2xl border border-white/15">
           <div className="flex items-center gap-2 mb-3">
             <Settings className="w-4 h-4 text-yellow-300" />
-            <h3 className="text-sm font-black text-white">Circle Controls</h3>
+            <h3 className="text-sm font-black text-white">Community Controls</h3>
             {pendingCount > 0 && (
               <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-400/30">
                 {pendingCount} pending
@@ -83,7 +83,7 @@ const CommunityFeed = ({ viewer, onToast, channelId = null, placeholder, lockedR
       ) : (
         <div className="glass p-5 rounded-2xl border border-white/10 flex items-center gap-3 text-slate-300">
           <Lock className="w-5 h-5 text-yellow-300 flex-shrink-0" />
-          <p className="text-sm">{lockedReason || 'The Circle is temporarily closed for new posts by the admins. You can still read along.'}</p>
+          <p className="text-sm">{lockedReason || 'The Community is temporarily closed for new posts by the admins. You can still read along.'}</p>
         </div>
       )}
 
@@ -110,7 +110,7 @@ const CommunityFeed = ({ viewer, onToast, channelId = null, placeholder, lockedR
           </p>
           <p className="text-xs text-slate-400 mt-1">
             {filter === 'all'
-              ? 'Share a win, a job lead, or just say hello to the Circle.'
+              ? 'Share a win, a job lead, or just say hello to the Community.'
               : filter === 'following'
               ? 'Follow members from their posts or the Members list to see their updates here.'
               : 'Try another category.'}

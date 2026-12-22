@@ -329,7 +329,7 @@ export const MemberCardModal = ({ member, onClose, onToast, title = 'Your member
         </button>
         <h3 className="text-lg font-black text-white pr-8">{title}</h3>
         <p className="text-xs text-slate-400 mt-1 mb-4">
-          {subtitle || 'Show it at alumni events and partner venues. Your membership number is your ID in the Circle.'}
+          {subtitle || 'Show it at alumni events and partner venues. Your membership number is your ID in the Community.'}
         </p>
         <MemberCard member={member} className="mx-auto" />
         <div className="mt-5">

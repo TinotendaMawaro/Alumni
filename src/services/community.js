@@ -1,5 +1,5 @@
 // =====================================================================
-// Alumni Circle — community data service
+// Alumni Community — community data service
 // ---------------------------------------------------------------------
 // Membership is gated: only an email that has a 'paid' payment may join.
 // Verification and all reads/writes use the Supabase anon client, to
@@ -78,7 +78,7 @@ export const verifyMember = async (email) => {
   if (!data || data.length === 0) {
     return {
       ok: false,
-      reason: 'No paid membership was found for this email. Please complete your membership payment to join the Circle.',
+      reason: 'No paid membership was found for this email. Please complete your membership payment to join the Community.',
     };
   }
 
@@ -166,7 +166,7 @@ const DEFAULT_SETTINGS = {
   isOpen: true,
   requireApproval: false,
   welcomeMessage:
-    'Welcome to the Alumni Circle. Connect, celebrate wins, share opportunities and keep the SHT family strong.',
+    'Welcome to the Alumni Community. Connect, celebrate wins, share opportunities and keep the SHT family strong.',
 };
 
 export const fetchCommunitySettings = async () => {

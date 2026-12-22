@@ -69,7 +69,7 @@ const PostComposer = ({ viewer, onPublish, busy, placeholder, onToast }) => {
             rows={3}
             placeholder={
               placeholder ||
-              (isAdmin ? 'Share an update or announcement with the Circle…' : `What's on your mind, ${viewer.name?.split(' ')[0] || 'friend'}?`)
+              (isAdmin ? 'Share an update or announcement with the Community…' : `What's on your mind, ${viewer.name?.split(' ')[0] || 'friend'}?`)
             }
             className="input-field resize-none w-full"
           />

@@ -50,7 +50,7 @@ const MemberGate = ({ onJoin, onNavigatePay }) => {
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-yellow-300 bg-yellow-400/10 border border-yellow-400/25 px-3 py-1 rounded-full mb-3">
               <Sparkles className="w-3 h-3" /> Members Only
             </div>
-            <h3 className="text-2xl font-black font-mono text-white">The Alumni Circle</h3>
+            <h3 className="text-2xl font-black font-mono text-white">The Alumni Community</h3>
             <p className="text-xs text-slate-400 mt-2 leading-relaxed">
               The private community for SHT alumni members. Already a member? Sign in below.
               New here? Become a member and step straight in.
@@ -86,14 +86,14 @@ const MemberGate = ({ onJoin, onNavigatePay }) => {
               className="w-full py-3 bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 disabled:opacity-60 text-white font-bold rounded-xl transition shadow-lg text-sm flex items-center justify-center gap-2"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-              <span>{submitting ? 'Verifying membership…' : 'Enter the Circle'}</span>
+              <span>{submitting ? 'Verifying membership…' : 'Enter the Community'}</span>
             </button>
           </form>
 
           {/* --- Divider --- */}
           <div className="flex items-center gap-3 my-6">
             <span className="flex-1 h-px bg-white/10" />
-            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">New to the Circle?</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">New to the Community?</span>
             <span className="flex-1 h-px bg-white/10" />
           </div>
 
@@ -106,7 +106,7 @@ const MemberGate = ({ onJoin, onNavigatePay }) => {
                 </span>
                 <div>
                   <p className="text-sm font-black text-white leading-none">Become a member</p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">Membership unlocks the Circle</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Membership unlocks the Community</p>
                 </div>
               </div>
               <div className="text-right">

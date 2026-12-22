@@ -1,5 +1,5 @@
 // =====================================================================
-// Alumni Circle — Opportunities board and Marketplace
+// Alumni Community — Opportunities board and Marketplace
 // ---------------------------------------------------------------------
 // Opportunities: jobs, internships, gigs, tenders, mentorship and
 // partnerships posted by members. Marketplace: products and services

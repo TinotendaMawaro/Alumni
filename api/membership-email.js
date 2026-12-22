@@ -47,7 +47,7 @@ const cardHtml = ({ name, code, since, photo, site }) => {
   return `<!DOCTYPE html><html><body style="margin:0;background:#0f0a1f;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#e2e8f0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-  <tr><td style="padding:0 4px 18px;font:700 20px Arial,sans-serif;color:#fff">Welcome to the Alumni Circle, ${esc(String(name || '').split(' ')[0] || 'member')}!</td></tr>
+  <tr><td style="padding:0 4px 18px;font:700 20px Arial,sans-serif;color:#fff">Welcome to the Alumni Community, ${esc(String(name || '').split(' ')[0] || 'member')}!</td></tr>
   <tr><td style="padding:0 4px 20px;font:14px/1.6 Arial,sans-serif;color:#cbd5e1">
     Thank you for becoming a member of the School of Hospitality &amp; Tourism Alumni. Your official membership number is
     <strong style="color:#facc15;font-family:'Courier New',monospace">${esc(code)}</strong>. Here is your digital member card:
@@ -75,11 +75,11 @@ const cardHtml = ({ name, code, since, photo, site }) => {
     </table>
   </td></tr>
   <tr><td align="center" style="padding:24px 0 8px">
-    <a href="${esc(site)}/?view=community" style="display:inline-block;background:#facc15;color:#2e1065;font:700 14px Arial,sans-serif;text-decoration:none;padding:13px 26px;border-radius:12px">Enter the Alumni Circle</a>
+    <a href="${esc(site)}/?view=community" style="display:inline-block;background:#facc15;color:#2e1065;font:700 14px Arial,sans-serif;text-decoration:none;padding:13px 26px;border-radius:12px">Enter the Alumni Community</a>
   </td></tr>
   <tr><td style="padding:12px 4px 0;font:12px/1.6 Arial,sans-serif;color:#94a3b8">
-    Sign in to the Circle with this email address to join professional discussions, find opportunities and use the alumni marketplace.
-    You can download your card any time from the Circle.
+    Sign in to the Community with this email address to join professional discussions, find opportunities and use the alumni marketplace.
+    You can download your card any time from the Community.
   </td></tr>
 </table></td></tr></table></body></html>`;
 };
@@ -135,7 +135,7 @@ export default async function handler(req, res) {
         to: [row.alumni_email || email],
         subject: `Your SHT Alumni membership: ${code}`,
         html: cardHtml({ name: row.alumni_name || email.split('@')[0], code, since, photo, site }),
-        text: `Welcome to the Alumni Circle! Your membership number is ${code} (member since ${since}). Enter the Circle: ${site}/?view=community`,
+        text: `Welcome to the Alumni Community! Your membership number is ${code} (member since ${since}). Enter the Community: ${site}/?view=community`,
       }),
     });
     if (!sent.ok) {

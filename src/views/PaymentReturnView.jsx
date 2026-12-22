@@ -17,7 +17,7 @@ const MembershipCard = ({ card, onDone, onToast }) => {
   const member = toMember(card);
   const [showModal, setShowModal] = useState(true);
 
-  // Payment = membership: drop the new member straight into the Circle.
+  // Payment = membership: drop the new member straight into the Community.
   const enterCircle = () => {
     setMemberSession(member);
     window.location.href = '/?view=community';
@@ -32,14 +32,14 @@ const MembershipCard = ({ card, onDone, onToast }) => {
         <p className="text-xs text-slate-300 leading-relaxed max-w-xs">
           Your membership number is <span className="font-mono font-bold text-yellow-400">{card.membershipCode}</span>.
           We've emailed it with your digital card to <span className="text-white">{member.email || 'your inbox'}</span>.
-          Add a profile photo in the Circle and it appears on your card.
+          Add a profile photo in the Community and it appears on your card.
         </p>
         <button
           onClick={enterCircle}
           className="w-full py-3 bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 text-white font-black rounded-xl transition shadow-lg text-sm flex items-center justify-center gap-2"
         >
           <Users className="w-4 h-4" />
-          Enter the Alumni Circle
+          Enter the Alumni Community
         </button>
         <div className="flex flex-wrap gap-2">
           <MemberCardActions member={member} onToast={onToast} compact />
@@ -56,7 +56,7 @@ const MembershipCard = ({ card, onDone, onToast }) => {
           onToast={onToast}
           onClose={() => setShowModal(false)}
           title={`Welcome, member ${card.membershipCode}!`}
-          subtitle="Your payment was received and your membership number has been issued. Save your card. You'll also find it in the Circle."
+          subtitle="Your payment was received and your membership number has been issued. Save your card. You'll also find it in the Community."
         />
       )}
     </div>

@@ -139,7 +139,7 @@ CREATE TABLE IF NOT EXISTS public.community_settings (
   id text PRIMARY KEY DEFAULT 'main',
   is_open boolean NOT NULL DEFAULT true,
   require_approval boolean NOT NULL DEFAULT false,
-  welcome_message text DEFAULT 'Welcome to the Alumni Circle — connect, celebrate wins, share opportunities and keep the SHT family strong.',
+  welcome_message text DEFAULT 'Welcome to the Alumni Community. Connect, celebrate wins, share opportunities and keep the SHT family strong.',
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 

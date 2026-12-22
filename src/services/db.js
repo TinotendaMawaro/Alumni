@@ -1,9 +1,9 @@
 // =====================================================================
-// Tiny table helper used by the Alumni Circle features.
+// Tiny table helper used by the Alumni Community features.
 // ---------------------------------------------------------------------
 // With Supabase configured every call goes to the database. In demo mode
 // (no VITE_SUPABASE_* env vars) rows are kept in this browser's
-// localStorage instead, so the whole Circle can be tried locally.
+// localStorage instead, so the whole Community can be tried locally.
 // Rows always use the database's snake_case column names.
 // =====================================================================
 

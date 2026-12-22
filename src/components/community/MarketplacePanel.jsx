@@ -188,7 +188,7 @@ const ListingCard = ({ item: l, viewer, busy, onToggle, onDelete }) => {
   const mine = lower(l.sellerEmail) === lower(viewer.email);
   const canManage = mine || viewer.isAdmin;
   const sold = l.status === 'sold';
-  const wa = whatsappLink(l.contactPhone, `Hi ${l.sellerName}, is "${l.title}" from the Alumni Circle Marketplace still available?`);
+  const wa = whatsappLink(l.contactPhone, `Hi ${l.sellerName}, is "${l.title}" from the Alumni Community Marketplace still available?`);
 
   return (
     <article className={`glass rounded-2xl border overflow-hidden flex flex-col ${sold ? 'border-white/5' : 'border-white/10 hover:border-yellow-400/30'} transition`}>

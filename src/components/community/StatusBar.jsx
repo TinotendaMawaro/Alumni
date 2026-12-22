@@ -292,7 +292,7 @@ const StatusComposer = ({ viewer, onClose, onCreated, onToast }) => {
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           {saving ? (mode === 'video' ? 'Uploading video…' : 'Sharing…') : 'Share story'}
         </button>
-        <p className="text-[10px] text-slate-500 text-center mt-2">Visible to Circle members for {STATUS_HOURS} hours.</p>
+        <p className="text-[10px] text-slate-500 text-center mt-2">Visible to Community members for {STATUS_HOURS} hours.</p>
       </div>
     </div>,
     document.body

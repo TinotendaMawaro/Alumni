@@ -402,7 +402,7 @@ const CreateMeetingForm = ({ channels, busy, onCancel, onCreate }) => {
         <label className="block text-[10px] font-bold uppercase text-slate-400">
           Channel (optional)
           <select value={channelId} onChange={(e) => setChannelId(e.target.value)} className="input-field mt-1">
-            <option value="">Whole Circle</option>
+            <option value="">Whole Community</option>
             {channels.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}

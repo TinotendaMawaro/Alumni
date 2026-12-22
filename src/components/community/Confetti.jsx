@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 // Pure-CSS confetti burst — no dependencies. Render it briefly after a
-// celebratory moment (e.g. joining the Circle).
+// celebratory moment (e.g. joining the Community).
 const COLORS = ['#facc15', '#a855f7', '#34d399', '#f472b6', '#38bdf8', '#fb7185'];
 
 const Confetti = ({ pieces = 80 }) => {

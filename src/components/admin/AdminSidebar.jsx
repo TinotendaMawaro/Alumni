@@ -5,7 +5,7 @@ export const ADMIN_SECTIONS = [
   { id: 'alumni', label: 'Alumni', icon: Users },
   { id: 'paid', label: 'Paid Members', icon: BadgeCheck },
   { id: 'payments', label: 'Payments', icon: CreditCard },
-  { id: 'community', label: 'Circle', icon: MessagesSquare },
+  { id: 'community', label: 'Community', icon: MessagesSquare },
 ];
 
 const AdminSidebar = ({ active, onChange, onLogout, counts = {} }) => (

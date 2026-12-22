@@ -97,7 +97,7 @@ export default function App() {
       : viewName === 'payments'
         ? 'Loading Payment Portal...'
         : viewName === 'community'
-          ? 'Entering the Alumni Circle...'
+          ? 'Entering the Alumni Community...'
           : 'Loading Public Registration Form...';
     triggerSplashTransition(msg, viewName);
   };
@@ -325,7 +325,7 @@ export default function App() {
           <div className="flex items-center gap-4 text-[11px]">
             <button onClick={() => setShowTermsModal(true)} className="hover:text-yellow-400 underline">Privacy Policy</button>
             <span>&bull;</span>
-            <button onClick={() => handleSwitchView('community')} className="hover:text-yellow-400 underline">Alumni Circle</button>
+            <button onClick={() => handleSwitchView('community')} className="hover:text-yellow-400 underline">Alumni Community</button>
             <span>&bull;</span>
             <button onClick={() => handleSwitchView('admin')} className="hover:text-yellow-400 underline">Admin Portal</button>
           </div>

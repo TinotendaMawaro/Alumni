@@ -45,7 +45,7 @@ const CommunityView = ({ addToast, onNavigate }) => {
     return () => { active = false; };
   }, []);
 
-  // Load the paid-member directory (public within the Circle).
+  // Load the paid-member directory (public within the Community).
   useEffect(() => {
     let active = true;
     (async () => {
@@ -81,14 +81,14 @@ const CommunityView = ({ addToast, onNavigate }) => {
     setMember(m);
     setCelebrate(true);
     setShowCard(true);
-    addToast?.(`Welcome to the Circle, ${m.name?.split(' ')[0] || 'member'}!`, 'success');
+    addToast?.(`Welcome to the Community, ${m.name?.split(' ')[0] || 'member'}!`, 'success');
     setTimeout(() => setCelebrate(false), 3000);
   };
 
   const handleLeave = () => {
     clearMemberSession();
     setMember(null);
-    addToast?.('You have left the Circle. Your membership stays active.', 'info');
+    addToast?.('You have left the Community. Your membership stays active.', 'info');
   };
 
   const viewer = useMemo(() => (member ? { ...member, isAdmin: false } : null), [member]);
@@ -110,7 +110,7 @@ const CommunityView = ({ addToast, onNavigate }) => {
           <ProfilePhotoEditor member={member} onToast={addToast} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-yellow-300">
-              <Sparkles className="w-3.5 h-3.5" /> Alumni Circle
+              <Sparkles className="w-3.5 h-3.5" /> Alumni Community
             </div>
             <h2 className="text-xl md:text-2xl font-black text-white truncate">Welcome, {member.name}</h2>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
@@ -133,7 +133,7 @@ const CommunityView = ({ addToast, onNavigate }) => {
             onClick={handleLeave}
             className="self-start sm:self-center px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 border border-white/10 transition flex items-center gap-1.5"
           >
-            <LogOut className="w-3.5 h-3.5" /> Leave Circle
+            <LogOut className="w-3.5 h-3.5" /> Leave Community
           </button>
         </div>
 

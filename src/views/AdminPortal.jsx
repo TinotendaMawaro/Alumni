@@ -18,7 +18,7 @@ const SECTION_TITLES = {
   alumni: ['Alumni Directory', 'Search, edit and manage every registered alumnus.'],
   paid: ['Paid Members', 'Alumni who have completed a membership payment.'],
   payments: ['Payments', 'Payment methods and full transaction records.'],
-  community: ['Alumni Circle', 'Moderate the members-only community and post announcements.'],
+  community: ['Alumni Community', 'Moderate the members-only community and post announcements.'],
 };
 
 const money = (n, currency = 'USD') => `${currency} ${Number(n || 0).toFixed(2)}`;

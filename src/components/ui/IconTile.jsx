@@ -1,7 +1,7 @@
 // =====================================================================
 // IconTile — the one way the app shows a "feature" icon: a lucide icon
 // on a soft gradient tile with an inner highlight. Keeps every icon in
-// the Circle consistent (same stroke, radius, glow) and premium-looking.
+// the Community consistent (same stroke, radius, glow) and premium-looking.
 // =====================================================================
 
 export const TILE_TONES = {

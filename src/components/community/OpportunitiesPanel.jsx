@@ -117,7 +117,7 @@ const OpportunitiesPanel = ({ viewer, onToast }) => {
               setItems((prev) => [created, ...prev]);
               setCreating(false);
               setType('all');
-              onToast?.('Opportunity posted to the Circle.', 'success');
+              onToast?.('Opportunity posted to the Community.', 'success');
             }, 'Could not post the opportunity.')
           }
         />
@@ -190,7 +190,7 @@ const OpportunityCard = ({ item: o, viewer, busy, onToggle, onDelete }) => {
   const closed = o.status === 'closed';
   const link = safeHttpUrl(o.applyUrl);
   const isEmail = /\S+@\S+\.\S+/.test(o.contact);
-  const wa = !isEmail ? whatsappLink(o.contact, `Hi ${o.posterName}, I saw "${o.title}" in the Alumni Circle.`) : null;
+  const wa = !isEmail ? whatsappLink(o.contact, `Hi ${o.posterName}, I saw "${o.title}" in the Alumni Community.`) : null;
   const deadline = o.deadline ? new Date(o.deadline) : null;
   const daysLeft = deadline ? Math.ceil((deadline.getTime() - Date.now()) / 86400000) : null;
 

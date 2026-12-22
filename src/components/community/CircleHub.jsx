@@ -15,7 +15,7 @@ const TABS = [
   { id: 'meetings', label: 'Meetings', icon: CalendarDays },
 ];
 
-/** The Alumni Circle: professional discussion, opportunities, marketplace, channels and meetings. */
+/** The Alumni Community: professional discussion, opportunities, marketplace, channels and meetings. */
 const CircleHub = ({ viewer, onToast }) => {
   const [tab, setTab] = useState('feed');
 

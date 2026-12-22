@@ -1,5 +1,5 @@
 // =====================================================================
-// Alumni Circle — statuses, meetings and channels
+// Alumni Community — statuses, meetings and channels
 // =====================================================================
 
 import { isDemoMode } from './supabase';
@@ -253,7 +253,7 @@ export const downloadMeetingIcs = (meeting) => {
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//SHT Alumni Circle//EN',
+    'PRODID:-//SHT Alumni Community//EN',
     'BEGIN:VEVENT',
     `UID:${meeting.id}@sht-alumni`,
     `DTSTAMP:${fmt(new Date())}`,

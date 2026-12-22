@@ -1,5 +1,5 @@
 // =====================================================================
-// Alumni Circle — members following each other
+// Alumni Community — members following each other
 // ---------------------------------------------------------------------
 // One row per (follower, followed) pair in `community_follows`. A small
 // shared store keeps every follow in memory so all Follow buttons, counts

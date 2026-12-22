@@ -114,8 +114,8 @@ const FloatingActions = ({ onNavigate }) => {
 
         <Fab
           onClick={() => onNavigate?.('community')}
-          label="Join the Alumni Circle"
-          text="Join the Circle"
+          label="Join the Alumni Community"
+          text="Join the Community"
           tone="text-yellow-300"
         >
           <Users className="w-4 h-4" />

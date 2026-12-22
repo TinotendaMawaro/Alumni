@@ -45,7 +45,7 @@ const Header = ({ activeView, onSwitchView, alumniCount, adminUser, onLogout, mo
             }`}
           >
             <Users className="w-4 h-4" />
-            <span>Circle</span>
+            <span>Community</span>
           </button>
 
           <button
@@ -101,7 +101,7 @@ const Header = ({ activeView, onSwitchView, alumniCount, adminUser, onLogout, mo
               activeView === 'community' ? 'bg-yellow-400 text-purple-950' : 'glass-panel text-white'
             }`}
           >
-            <span className="flex items-center gap-2"><Users className="w-4 h-4" /> Alumni Circle</span>
+            <span className="flex items-center gap-2"><Users className="w-4 h-4" /> Alumni Community</span>
             <span className="text-[10px] opacity-75">&rarr;</span>
           </button>
 

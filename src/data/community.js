@@ -1,4 +1,4 @@
-// Shared constants for the Alumni Circle community feature.
+// Shared constants for the Alumni Community feature.
 import {
   MessagesSquare, Trophy, Briefcase, CalendarDays, HelpCircle, Megaphone, Lightbulb,
 } from 'lucide-react';
