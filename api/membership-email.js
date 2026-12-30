@@ -16,6 +16,8 @@
 //   SITE_URL                   optional, defaults to https://schotoalumni.co.zw
 // =====================================================================
 
+import { handleCors } from './_cors.js';
+
 const RESEND_URL = 'https://api.resend.com/emails';
 const RESEND_COOLDOWN_MS = 60 * 60 * 1000; // a member can re-request once an hour
 
@@ -85,6 +87,7 @@ const cardHtml = ({ name, code, since, photo, site }) => {
 };
 
 export default async function handler(req, res) {
+  if (handleCors(req, res, 'POST')) return;
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const apiKey = env('RESEND_API_KEY');

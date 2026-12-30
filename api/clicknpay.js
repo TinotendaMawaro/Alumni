@@ -1,15 +1,12 @@
+import { handleCors, isAllowedOrigin } from './_cors.js';
+
 const CLICKNPAY_BASE = 'https://backendservices.clicknpay.africa:2081';
 
 export default async function handler(req, res) {
   const { method, query, body } = req;
   const action = query.action;
 
-  if (method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    return res.status(204).end();
-  }
+  if (handleCors(req, res, 'POST, GET')) return;
 
   // Env vars take priority; the publicUniqueId is also passed by the client
   // as a fallback because it is public configuration, not a secret.
@@ -19,7 +16,17 @@ export default async function handler(req, res) {
     body?.publicUniqueId ||
     '';
 
+  // Send the payer back to the site they started on: the payment reference is
+  // kept in that site's localStorage. Only trusted sites may choose this.
+  let requestedReturnUrl = '';
+  try {
+    if (isAllowedOrigin(new URL(body?.returnUrl).origin)) requestedReturnUrl = body.returnUrl;
+  } catch {
+    /* missing or invalid: use the configured URL */
+  }
+
   const returnUrl =
+    requestedReturnUrl ||
     process.env.CLICKNPAY_RETURN_URL ||
     process.env.VITE_CLICKNPAY_RETURN_URL ||
     body?.returnUrl ||

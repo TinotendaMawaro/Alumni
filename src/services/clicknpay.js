@@ -1,12 +1,13 @@
-// The ClickNPay API is called through the same-origin proxy at /api/clicknpay.
-// This avoids browser CORS errors and keeps the integration resilient.
+// The ClickNPay API is called through our own proxy at /api/clicknpay, which
+// avoids browser CORS errors. See apiBase.js for where the proxy is hosted.
+import { apiUrl } from './apiBase.js';
 
 const CLICKNPAY_PUBLIC_UNIQUE_ID = import.meta.env.VITE_CLICKNPAY_PUBLIC_UNIQUE_ID || '';
 const CLICKNPAY_RETURN_URL =
   import.meta.env.VITE_CLICKNPAY_RETURN_URL ||
   (typeof window !== 'undefined' ? `${window.location.origin}/payment-return` : '');
 
-const PROXY_ENDPOINT = '/api/clicknpay';
+const PROXY_ENDPOINT = apiUrl('/api/clicknpay');
 
 export const isClickNPayConfigured = !!CLICKNPAY_PUBLIC_UNIQUE_ID;
 

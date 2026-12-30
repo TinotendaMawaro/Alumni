@@ -1,56 +1,67 @@
 # =====================================================================
-# SHT Alumni Portal — Apache / cPanel configuration
+# SHT Alumni Portal: Apache / cPanel configuration
 # This file is copied into dist/ on every build and must sit next to
-# index.html in public_html.
+# index.html in the domain's document root (normally public_html).
 # =====================================================================
 
+# Do not add "Options" lines here: many shared hosts answer them with a 500 error.
+# To stop folder listings use cPanel > Indexes. HTTPS is forced by the host.
+
 # ---------------------------------------------------------------------
-# Correct MIME types. A blank screen on cPanel is most often caused by
-# Apache serving the ES-module bundle as text/plain, so the browser
-# refuses to execute it ("Expected a JavaScript module script...").
+# Correct MIME types, so scripts are never served as text/plain.
 # ---------------------------------------------------------------------
 <IfModule mod_mime.c>
-  AddType application/javascript .js
-  AddType application/javascript .mjs
+  AddType application/javascript .js .mjs
   AddType text/css .css
   AddType image/svg+xml .svg
   AddType application/json .json
   AddType image/x-icon .ico
 </IfModule>
 
-# ---------------------------------------------------------------------
-# Single Page Application routing: serve index.html for any path that is
-# not a real file or directory, so client-side routes (e.g.
-# /payment-return) and page refreshes work.
-# ---------------------------------------------------------------------
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
 
-  # Never rewrite the build's static assets — serve them verbatim so the
-  # JS/CSS bundle can never be replaced by index.html (which would show a
-  # blank page with a MIME-type error in the console).
-  RewriteRule ^assets/ - [L]
-  RewriteRule \.(js|mjs|css|map|json|svg|ico|png|jpe?g|gif|webp|woff2?|ttf|eot)$ - [L]
+  # Block hidden files (.env, .git, ...). /.well-known stays open because
+  # cPanel AutoSSL uses it to issue and renew the certificate.
+  RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+  RewriteRule ^\.well-known(/|$) - [L]
 
-  # Let any other existing file or directory be served directly.
+  # Serve real files and directories directly.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
-  # Everything else falls back to the SPA entry point.
-  RewriteRule . /index.html [L]
+  # The /api functions run on Vercel (see VITE_API_BASE_URL), not on
+  # Apache. If one is requested here by mistake, answer 404 rather than index.html with a 200, which the app
+  # would mistake for a successful call.
+  RewriteRule ^api(/|$) - [R=404,L]
+
+  # A missing static file is a 404, never index.html.
+  RewriteRule ^assets/ - [R=404,L]
+  RewriteRule \.(js|mjs|css|map|json|svg|ico|png|jpe?g|gif|webp|woff2?|ttf|eot)$ - [R=404,L]
+
+  # Stop here if index.html is missing, instead of looping into a 500.
+  RewriteRule ^index\.html$ - [L]
+
+  # Everything else (e.g. /payment-return) is handled by the app.
+  RewriteRule ^ index.html [L]
 </IfModule>
 
 # ---------------------------------------------------------------------
-# Caching: hashed assets are immutable; never cache index.html so new
-# deployments are picked up immediately.
+# Caching and security headers.
 # ---------------------------------------------------------------------
 <IfModule mod_headers.c>
-  <FilesMatch "\.(js|mjs|css|woff2?|jpe?g|png|svg|webp)$">
-    Header set Cache-Control "public, max-age=31536000, immutable"
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Images keep the same name between builds, so cache for one day only.
+  <FilesMatch "\.(jpe?g|png|gif|svg|webp|ico)$">
+    Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
-  <FilesMatch "index\.html$">
+  # Always check for a new index.html, so deployments show immediately.
+  <FilesMatch "^index\.html$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
 </IfModule>

@@ -1,3 +1,5 @@
+import { apiUrl } from './apiBase.js';
+
 const env = import.meta.env || {};
 
 const EMAIL_CONFIG = {
@@ -81,7 +83,7 @@ export const sendMembershipInvitation = async (alumnus) => {
  */
 export const requestMembershipEmail = async (email, { resend = false } = {}) => {
   try {
-    const res = await fetch('/api/membership-email', {
+    const res = await fetch(apiUrl('/api/membership-email'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, resend }),
