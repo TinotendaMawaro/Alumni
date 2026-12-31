@@ -2,16 +2,16 @@
 // Alumni Community — community data service
 // ---------------------------------------------------------------------
 // Membership is gated: only an email that has a 'paid' payment may join.
-// Verification and all reads/writes use the Supabase anon client, to
-// match the rest of this project. In demo mode (no Supabase) the feature
+// Our server (/api/member) signs members in and returns a session token.
+// The database checks that token on every read and write. In demo mode (no Supabase) the feature
 // degrades gracefully to an empty, read-only state.
 // =====================================================================
 
-import { getSupabase, isDemoMode } from './supabase';
+import { getSupabase, isDemoMode, setMemberToken } from './supabase';
+import { apiUrl } from './apiBase.js';
 import { selectRows, insertRow, upsertRow, updateRows, deleteRows } from './db';
 import { generateId } from '../utils/dbMapper';
-import { formatMembershipCode, normaliseMembershipCode, assignMembershipNumber } from './membership';
-
+import { formatMembershipCode, normaliseMembershipCode } from './membership';
 
 // ---------------------------------------------------------------------
 // Member session (client-side, per device)
@@ -22,7 +22,10 @@ export const getMemberSession = () => {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     const member = raw ? JSON.parse(raw) : null;
-    if (member) member.membershipCode = normaliseMembershipCode(member.membershipCode);
+    // Sign-ins saved before session tokens existed must sign in again.
+    if (!member || (!member.token && !isDemoMode)) return null;
+    member.membershipCode = normaliseMembershipCode(member.membershipCode);
+    setMemberToken(member.token);
     return member;
   } catch {
     return null;
@@ -30,6 +33,7 @@ export const getMemberSession = () => {
 };
 
 export const setMemberSession = (member) => {
+  setMemberToken(member?.token);
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify(member));
   } catch {
@@ -38,6 +42,7 @@ export const setMemberSession = (member) => {
 };
 
 export const clearMemberSession = () => {
+  setMemberToken(null);
   try {
     localStorage.removeItem(SESSION_KEY);
   } catch {
@@ -45,82 +50,69 @@ export const clearMemberSession = () => {
   }
 };
 
+/** The server's member record in the shape the app uses. */
+export const memberFromServer = (m) => ({
+  email: m.email,
+  name: m.name || m.email.split('@')[0],
+  membershipCode: m.membershipNumber ? formatMembershipCode(m.membershipNumber) : null,
+  memberSince: m.memberSince || null,
+  ...(m.token ? { token: m.token } : {}),
+});
+
 /**
- * Verify that an email belongs to a paid member and return their profile.
- * @returns { ok:true, member } | { ok:false, reason }
+ * Sign a paid member in. When email codes are switched on, the first call
+ * (without a code) sends one and the second call checks it.
+ * @returns { ok:true, member } | { ok:false, codeSent:true } | { ok:false, reason }
  */
-export const verifyMember = async (email) => {
-  const clean = (email || '').trim();
+export const signInMember = async (email, code = '') => {
+  const clean = (email || '').trim().toLowerCase();
   if (!clean) return { ok: false, reason: 'Please enter the email you registered with.' };
 
   if (isDemoMode) {
     // Allow exploring the UI locally without a database.
     return {
       ok: true,
-      member: {
-        email: clean.toLowerCase(),
-        name: clean.split('@')[0],
-        membershipCode: formatMembershipCode(1),
-        memberSince: new Date().toISOString(),
-      },
+      member: memberFromServer({ email: clean, membershipNumber: 1, memberSince: new Date().toISOString() }),
     };
   }
 
-  const client = getSupabase();
-  const { data, error } = await client
-    .from('payments')
-    .select('id, alumni_name, alumni_email, metadata, status, created_at')
-    .ilike('alumni_email', clean)
-    .eq('status', 'paid')
-    .order('created_at', { ascending: true });
+  const res = await fetch(apiUrl('/api/member'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: clean, code }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && data.status === 'code_sent') return { ok: false, codeSent: true };
+  if (res.ok && data.member) return { ok: true, member: memberFromServer(data.member) };
+  return { ok: false, reason: data.error || 'Could not verify membership right now. Please try again.' };
+};
 
-  if (error) return { ok: false, reason: 'Could not verify membership right now. Please try again.' };
-  if (!data || data.length === 0) {
-    return {
-      ok: false,
-      reason: 'No paid membership was found for this email. Please complete your membership payment to join the Community.',
-    };
+/** Latest details of the signed-in member, or null if the session has ended. */
+export const refreshMember = async () => {
+  const { data, error } = await getSupabase().rpc('member_me');
+  if (error) throw new Error(error.message);
+  return data ? memberFromServer(data) : null;
+};
+
+export const signOutMember = async () => {
+  try {
+    if (!isDemoMode) await getSupabase().rpc('member_logout');
+  } catch {
+    /* the local session is cleared either way */
   }
+  clearMemberSession();
+};
 
-  // A member keeps the first (lowest) number they were issued.
-  let membershipNumber = 0;
-  let memberSince = null;
-  let name = '';
-  for (const row of data) {
-    const n = Number(row?.metadata?.membershipNumber);
-    if (Number.isFinite(n) && n > 0 && (!membershipNumber || n < membershipNumber)) {
-      membershipNumber = n;
-      memberSince = row.metadata.membershipIssuedAt || row.created_at;
-    }
-    if (!name && row.alumni_name) name = row.alumni_name;
-  }
-
-  // Paid but never numbered (e.g. marked paid by an admin): issue the next
-  // number now, so every paid member has one, and email it to them.
-  if (!membershipNumber) {
-    const first = data[0];
-    try {
-      const issued = await assignMembershipNumber(
-        { id: first.id, metadata: first.metadata || {} },
-        { email: first.alumni_email || clean, fullName: name }
-      );
-      membershipNumber = issued.membershipNumber;
-      memberSince = new Date().toISOString();
-      import('./email.js').then(({ requestMembershipEmail }) => requestMembershipEmail(first.alumni_email || clean));
-    } catch (err) {
-      console.warn('Could not issue a membership number at sign-in:', err);
-    }
-  }
-
-  return {
-    ok: true,
-    member: {
-      email: data[0].alumni_email || clean.toLowerCase(),
-      name: name || clean.split('@')[0],
-      membershipCode: membershipNumber ? formatMembershipCode(membershipNumber) : null,
-      memberSince: memberSince || data[0].created_at || null,
-    },
-  };
+/** Every paid member: [{ email, name, membership }], newest number first. */
+export const fetchMemberDirectory = async () => {
+  if (isDemoMode) return [];
+  const { data, error } = await getSupabase().rpc('member_directory');
+  if (error) throw new Error(error.message);
+  return (data || []).map((m) => ({
+    email: m.email,
+    name: m.name,
+    membership: m.membership_number ? formatMembershipCode(m.membership_number) : null,
+  }));
 };
 
 // ---------------------------------------------------------------------

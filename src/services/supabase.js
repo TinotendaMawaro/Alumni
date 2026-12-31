@@ -21,17 +21,22 @@ export const isDemoMode = !supabaseUrl || !supabaseAnonKey;
 let adminToken = null;
 export const setAdminToken = (token) => { adminToken = token || null; };
 
-const fetchWithAdminToken = (url, options = {}) => {
-  if (!adminToken) return fetch(url, options);
+// The signed-in member's session token (services/community.js stores it).
+let memberToken = null;
+export const setMemberToken = (token) => { memberToken = token || null; };
+
+const fetchWithTokens = (url, options = {}) => {
+  if (!adminToken && !memberToken) return fetch(url, options);
   const headers = new Headers(options.headers);
-  headers.set('x-admin-token', adminToken);
+  if (adminToken) headers.set('x-admin-token', adminToken);
+  if (memberToken) headers.set('x-member-token', memberToken);
   return fetch(url, { ...options, headers });
 };
 
 let supabase;
 
 if (!isDemoMode) {
-  supabase = createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: fetchWithAdminToken } });
+  supabase = createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: fetchWithTokens } });
 }
 
 export const getSupabase = () => supabase;

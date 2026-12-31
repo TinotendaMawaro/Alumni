@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { Wallet, Lock, PartyPopper } from 'lucide-react';
 import PaymentForm from '../components/payments/PaymentForm';
 import { usePaymentMethods } from '../hooks/usePayments';
-import { createPayment, updatePaymentStatus } from '../services/payments';
-import { createClickNPayOrder } from '../services/clicknpay';
+import { createPayment } from '../services/payments';
+import { startClickNPayPayment } from '../services/clicknpay';
 import { assertProfessionalName } from '../utils/language';
-import { assignMembershipNumber } from '../services/membership';
 
 const MONTHLY_FEE = 2;
 
@@ -19,54 +18,15 @@ const PaymentsView = ({ addToast, registeredAlumnus }) => {
       assertProfessionalName(payload.alumniName);
 
       if (payload.methodType === 'clicknpay') {
-        const clientReference = `CNP-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-
-        const order = await createClickNPayOrder({
+        const order = await startClickNPayPayment({
+          name: payload.alumniName,
+          email: payload.alumniEmail,
+          whatsapp: payload.alumniWhatsapp,
           amount: payload.amount,
           currency: payload.currency,
-          customerEmail: payload.alumniEmail,
-          customerPhone: payload.alumniWhatsapp,
-          description: `Alumni Membership for ${payload.alumniName}`,
-          clientReference,
+          methodName: payload.methodName,
         });
-
-        if (!order.paymeUrl) {
-          throw new Error('Payment gateway did not return a payment URL');
-        }
-
-        const savedPayment = await createPayment({
-          ...payload,
-          reference: order.clientReference,
-          transactionId: order.transactionId || order.clientReference,
-          status: 'pending',
-          metadata: {
-            clicknpay: order.raw,
-            paymeUrl: order.paymeUrl,
-          },
-        });
-
-        localStorage.setItem('clicknpay_return_ref', order.clientReference);
-        // Stash the alumni details so the return page can issue a membership number.
-        localStorage.setItem(
-          'clicknpay_return_alumnus',
-          JSON.stringify({
-            fullName: payload.alumniName,
-            email: payload.alumniEmail,
-            whatsapp: payload.alumniWhatsapp,
-          })
-        );
-
-        if (savedPayment?.id) {
-          await updatePaymentStatus(savedPayment.id, 'pending', {
-            transactionId: order.transactionId || order.clientReference,
-            reference: order.clientReference,
-            metadata: {
-              clicknpay: order.raw,
-              paymeUrl: order.paymeUrl,
-            },
-          });
-        }
-
+        localStorage.setItem('clicknpay_return_ref', order.reference);
         window.location.href = order.paymeUrl;
       } else {
         await createPayment(payload);

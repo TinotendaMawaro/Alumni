@@ -100,24 +100,6 @@ export const requestMembershipEmail = async (email, { resend = false } = {}) => 
   }
 };
 
-export const sendMembershipCard = async (alumnus, membershipNumber) => {
-  const viaServer = await requestMembershipEmail(alumnus.email);
-  if (viaServer.success || !viaServer.notConfigured) return viaServer;
-  return sendEmail({
-    to: alumnus.email,
-    subject: `Welcome aboard! Membership No. ${membershipNumber}`,
-    templateParams: {
-      name: alumnus.fullName,
-      email: alumnus.email,
-      program: alumnus.program,
-      year: alumnus.year,
-      membershipNumber,
-      amount: '$2',
-      message: `Thank you! Your membership payment was received. Your official membership number is ${membershipNumber}.`,
-    },
-  });
-};
-
 export const sendAdminNotification = async (alumnus, adminEmail) => {
   return sendEmail({
     to: adminEmail,

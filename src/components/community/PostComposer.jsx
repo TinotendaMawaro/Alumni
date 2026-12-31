@@ -39,7 +39,7 @@ const PostComposer = ({ viewer, onPublish, busy, placeholder, onToast }) => {
       setUploading(true);
       try {
         const blob = await resizeImage(photo.file, { maxSide: 1280 });
-        imageUrl = await uploadImage(blob, { bucket: 'community-media', prefix: `post-${viewer.email}` });
+        imageUrl = await uploadImage(blob, { bucket: 'community-media' });
       } catch (err) {
         onToast?.(err.message || 'Could not upload the photo.', 'error');
         setUploading(false);

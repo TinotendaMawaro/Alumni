@@ -116,7 +116,7 @@ export const uploadProfilePhoto = async (email, file, name = '') => {
   }
 
   const client = getSupabase();
-  const url = await uploadImage(blob, { bucket: BUCKET, prefix: key });
+  const url = await uploadImage(blob, { bucket: BUCKET });
 
   const { error } = await client
     .from(TABLE)

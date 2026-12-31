@@ -289,7 +289,7 @@ const ListingForm = ({ viewer, busy, onToast, onCancel, onCreate }) => {
       setUploading(true);
       try {
         const blob = await resizeImage(photo.file, { maxSide: 1080 });
-        imageUrl = await uploadImage(blob, { bucket: 'community-media', prefix: `listing-${viewer.email}` });
+        imageUrl = await uploadImage(blob, { bucket: 'community-media' });
       } catch (err) {
         onToast?.(err.message || 'Could not upload the photo.', 'error');
         setUploading(false);

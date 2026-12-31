@@ -79,27 +79,32 @@ export const blobToDataUrl = (blob) =>
     r.readAsDataURL(blob);
   });
 
-const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'file';
+// The database hands signed-in members a random file name, and Storage only
+// accepts uploads under such a name (see supabase/security.sql).
+const newUploadName = async (bucket, ext) => {
+  const { data, error } = await getSupabase().rpc('new_upload_name', { p_bucket: bucket, p_ext: ext });
+  if (error) throw new Error(error.message);
+  return data;
+};
 
 /**
  * Upload a JPEG blob and return a URL for it.
  * @param {Blob} blob
- * @param {{ bucket: string, prefix?: string }} opts
+ * @param {{ bucket: string }} opts
  */
-export const uploadImage = async (blob, { bucket, prefix = 'img' }) => {
+export const uploadImage = async (blob, { bucket }) => {
   if (isDemoMode) return blobToDataUrl(blob);
 
-  const client = getSupabase();
-  const path = `${slug(prefix)}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-  const { error } = await client.storage
-    .from(bucket)
-    .upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
-
-  if (error) {
+  const storage = getSupabase().storage.from(bucket);
+  try {
+    const path = await newUploadName(bucket, 'jpg');
+    const { error } = await storage.upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
+    if (error) throw error;
+    return storage.getPublicUrl(path).data.publicUrl;
+  } catch (error) {
     console.warn(`Upload to Storage bucket "${bucket}" failed, storing inline:`, error.message);
     return blobToDataUrl(blob);
   }
-  return client.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 };
 
 /** Only allow http(s) links to be rendered as clickable URLs. */
@@ -148,10 +153,10 @@ export const validateVideoFile = async (file) => {
 };
 
 /** Upload a video as-is and return its public URL. */
-export const uploadVideo = async (file, { bucket, prefix = 'video' }) => {
+export const uploadVideo = async (file, { bucket }) => {
   if (isDemoMode) return blobToDataUrl(file);
-  const ext = (file.name?.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
-  const path = `${slug(prefix)}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const ext = { 'video/webm': 'webm', 'video/quicktime': 'mov' }[file.type] || 'mp4';
+  const path = await newUploadName(bucket, ext);
   const { error } = await getSupabase()
     .storage.from(bucket)
     .upload(path, file, { contentType: file.type || 'video/mp4', cacheControl: '31536000', upsert: false });

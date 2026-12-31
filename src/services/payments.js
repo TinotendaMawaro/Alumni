@@ -84,9 +84,10 @@ export const createPayment = async (payment) => {
 
   const client = getSupabase();
   const payload = paymentToDb(payment, generateId('pay'));
-  const { data, error } = await client.from('payments').insert([payload]).select();
+  // No .select(): visitors may request a payment but cannot read payments.
+  const { error } = await client.from('payments').insert([payload]);
   if (error) throw error;
-  return data?.[0] ? paymentFromDb(data[0]) : null;
+  return paymentFromDb(payload);
 };
 
 export const updatePaymentStatus = async (id, status, extra = {}) => {
@@ -100,7 +101,8 @@ export const updatePaymentStatus = async (id, status, extra = {}) => {
   const client = getSupabase();
   const { data, error } = await client.from('payments').update(payload).eq('id', id).select();
   if (error) throw error;
-  return data?.[0] ? paymentFromDb(data[0]) : { id, status };
+  if (!data?.length) throw new Error('Nothing was changed. Your admin session may have ended, so please log in again.');
+  return paymentFromDb(data[0]);
 };
 
 export const deletePayment = async (id) => {

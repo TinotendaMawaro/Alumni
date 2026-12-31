@@ -8,9 +8,12 @@ import ProfilePhotoEditor from '../components/community/ProfilePhotoEditor';
 import MemberCard, { MemberCardModal } from '../components/community/MemberCard';
 import IconTile from '../components/ui/IconTile';
 import FollowButton, { FollowStats } from '../components/community/FollowButton';
-import { getMemberSession, setMemberSession, clearMemberSession, verifyMember } from '../services/community';
-import { fetchPayments } from '../services/payments';
-import { formatMembershipCode } from '../services/membership';
+import {
+  getMemberSession, setMemberSession, clearMemberSession, refreshMember, signOutMember, fetchMemberDirectory,
+} from '../services/community';
+import { loadFollows } from '../services/follows';
+import { loadProfilePhotos } from '../services/profiles';
+import { isDemoMode } from '../services/supabase';
 
 const GUIDELINES = [
   'Keep it professional, kind and inclusive.',
@@ -26,49 +29,39 @@ const CommunityView = ({ addToast, onNavigate }) => {
   const [paidMembers, setPaidMembers] = useState([]);
   const [showCard, setShowCard] = useState(false);
 
-  // Refresh a saved sign-in in the background so it picks up a newly issued
-  // membership number and the member-since date.
+  // Check a saved sign-in in the background: pick up new details, or ask
+  // the member to sign in again if the session has ended.
   useEffect(() => {
     const saved = getMemberSession();
-    if (!saved?.email) return undefined;
+    if (!saved || isDemoMode) return undefined;
     let active = true;
-    verifyMember(saved.email)
-      .then((r) => {
-        if (!active || !r.ok) return;
-        const fresh = { ...saved, ...r.member, name: saved.name || r.member.name };
-        if (fresh.membershipCode !== saved.membershipCode || fresh.memberSince !== saved.memberSince) {
+    refreshMember()
+      .then((current) => {
+        if (!active) return;
+        if (!current) {
+          clearMemberSession();
+          setMember(null);
+          addToast?.('Please sign in to the Community again.', 'info');
+          return;
+        }
+        const fresh = { ...saved, ...current };
+        if (fresh.name !== saved.name || fresh.membershipCode !== saved.membershipCode || fresh.memberSince !== saved.memberSince) {
           setMemberSession(fresh);
           setMember(fresh);
         }
       })
       .catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [addToast]);
 
-  // Load the paid-member directory (public within the Community).
+  // Load the member directory (visible to signed-in members only).
   useEffect(() => {
+    if (!member) return undefined;
     let active = true;
     (async () => {
       try {
-        const payments = await fetchPayments();
-        if (!active) return;
-        const map = new Map();
-        payments
-          .filter((p) => p.status === 'paid')
-          .forEach((p) => {
-            const key = (p.alumniEmail || '').toLowerCase() || p.id;
-            if (!map.has(key)) {
-              map.set(key, {
-                name: p.alumniName,
-                email: p.alumniEmail,
-                membership: p.metadata?.membershipNumber
-                  ? formatMembershipCode(p.metadata.membershipNumber)
-                  : null,
-                when: new Date(p.updatedAt || p.createdAt || 0).getTime(),
-              });
-            }
-          });
-        setPaidMembers([...map.values()].sort((a, b) => b.when - a.when));
+        const members = await fetchMemberDirectory();
+        if (active) setPaidMembers(members);
       } catch {
         /* directory is best-effort */
       }
@@ -78,6 +71,9 @@ const CommunityView = ({ addToast, onNavigate }) => {
 
   const handleJoin = (m) => {
     setMemberSession(m);
+    // These may have been requested before sign-in, when they were empty.
+    loadFollows(true);
+    loadProfilePhotos(true);
     setMember(m);
     setCelebrate(true);
     setShowCard(true);
@@ -86,7 +82,7 @@ const CommunityView = ({ addToast, onNavigate }) => {
   };
 
   const handleLeave = () => {
-    clearMemberSession();
+    signOutMember();
     setMember(null);
     addToast?.('You have left the Community. Your membership stays active.', 'info');
   };

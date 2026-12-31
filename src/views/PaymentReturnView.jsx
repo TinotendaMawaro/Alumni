@@ -1,25 +1,16 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, XCircle, Loader2, RefreshCw, Home, Users } from 'lucide-react';
 import MemberCard, { MemberCardActions, MemberCardModal } from '../components/community/MemberCard';
-import { checkClickNPayOrderStatus } from '../services/clicknpay';
-import { fetchPayments, updatePaymentStatus } from '../services/payments';
-import { assignMembershipNumber, formatMembershipCode } from '../services/membership';
-import { setMemberSession } from '../services/community';
+import { confirmClickNPayPayment } from '../services/clicknpay';
+import { memberFromServer, setMemberSession } from '../services/community';
 
-const toMember = (card) => ({
-  email: (card?.alumnus?.email || '').toLowerCase(),
-  name: card?.alumnus?.fullName || 'Member',
-  membershipCode: card?.membershipCode,
-  memberSince: card?.memberSince || new Date().toISOString(),
-});
-
-const MembershipCard = ({ card, onDone, onToast }) => {
-  const member = toMember(card);
+const MembershipCard = ({ member, onDone, onToast }) => {
   const [showModal, setShowModal] = useState(true);
 
   // Payment = membership: drop the new member straight into the Community.
+  // Without a token (an existing member's email) they sign in there first.
   const enterCircle = () => {
-    setMemberSession(member);
+    if (member.token) setMemberSession(member);
     window.location.href = '/?view=community';
   };
 
@@ -30,7 +21,7 @@ const MembershipCard = ({ card, onDone, onToast }) => {
       <div className="text-left space-y-3 w-full md:w-auto">
         <p className="text-sm font-bold text-white">Your membership is active.</p>
         <p className="text-xs text-slate-300 leading-relaxed max-w-xs">
-          Your membership number is <span className="font-mono font-bold text-yellow-400">{card.membershipCode}</span>.
+          Your membership number is <span className="font-mono font-bold text-yellow-400">{member.membershipCode}</span>.
           We've emailed it with your digital card to <span className="text-white">{member.email || 'your inbox'}</span>.
           Add a profile photo in the Community and it appears on your card.
         </p>
@@ -55,7 +46,7 @@ const MembershipCard = ({ card, onDone, onToast }) => {
           member={member}
           onToast={onToast}
           onClose={() => setShowModal(false)}
-          title={`Welcome, member ${card.membershipCode}!`}
+          title={`Welcome, member ${member.membershipCode}!`}
           subtitle="Your payment was received and your membership number has been issued. Save your card. You'll also find it in the Community."
         />
       )}
@@ -90,105 +81,20 @@ const PaymentReturnView = ({ addToast }) => {
     verifyPayment(ref);
   }, []);
 
-  const issueMembership = async (payment, ref) => {
-    let alumnus = null;
-    try {
-      const raw = localStorage.getItem('clicknpay_return_alumnus');
-      if (raw) {
-        alumnus = JSON.parse(raw);
-        localStorage.removeItem('clicknpay_return_alumnus');
-      }
-    } catch {
-      alumnus = null;
-    }
-
-    // The payment record is the source of truth for who paid.
-    if (payment?.alumniEmail) {
-      alumnus = {
-        ...(alumnus || {}),
-        fullName: payment.alumniName || alumnus?.fullName,
-        email: payment.alumniEmail,
-        whatsapp: payment.alumniWhatsapp || alumnus?.whatsapp,
-      };
-    }
-
-    if (!alumnus?.email) return null;
-
-    try {
-      const result = await assignMembershipNumber(payment, alumnus);
-      setMembership({ ...result, alumnus, memberSince: new Date().toISOString() });
-
-      const { sendMembershipCard } = await import('../services/email.js');
-      sendMembershipCard(alumnus, result.membershipCode);
-
-      return result;
-    } catch (err) {
-      console.warn('Membership issue failed:', err);
-      return null;
-    }
-  };
-
+  // The server asks ClickNPay and records the result; this page only shows it.
   const verifyPayment = async (ref) => {
     try {
-      const result = await checkClickNPayOrderStatus(ref);
-      const raw = (result.status || '').toUpperCase();
-
-      if (raw === 'SUCCESS' || raw === 'SUCCEEDED') {
+      const result = await confirmClickNPayPayment(ref, { signIn: true });
+      if (result.status === 'paid') {
         setStatus('success');
         setMessage('Your membership payment was successful. Your membership number is ready below.');
-      } else if (['PENDING', 'INITIATED', 'PROCESSING'].includes(raw)) {
-        setStatus('pending');
-        setMessage('Your payment is being processed. We will confirm once it is completed.');
-      } else if (raw === 'FAILED' || raw === 'ERROR') {
+        if (result.member) setMembership(memberFromServer(result.member));
+      } else if (result.status === 'failed') {
         setStatus('failed');
         setMessage('Your payment was declined or failed. Please try again or contact support.');
       } else {
-        setStatus('unknown');
-        setMessage(`Payment status: ${result.status || 'unknown'}. Please keep this page open.`);
-      }
-
-      try {
-        const payments = await fetchPayments();
-        let payment = payments.find(p => p.reference === ref || p.transactionId === ref);
-
-        const mapped = raw === 'SUCCESS' || raw === 'SUCCEEDED'
-          ? 'paid'
-          : ['FAILED', 'ERROR'].includes(raw)
-            ? 'failed'
-            : 'pending';
-
-        // 1. Persist the verified status first, preserving any membership data.
-        if (payment) {
-          await updatePaymentStatus(payment.id, mapped, {
-            metadata: { ...payment.metadata, clicknPay: result.raw },
-          });
-          payment = {
-            ...payment,
-            status: mapped,
-            metadata: { ...payment.metadata, clicknPay: result.raw },
-          };
-        }
-
-        // 2. Only a successful payment unlocks a membership number.
-        if (payment && mapped === 'paid') {
-          if (payment.metadata?.membershipNumber) {
-            const n = Number(payment.metadata.membershipNumber);
-            setMembership({
-              membershipNumber: n,
-              membershipCode: formatMembershipCode(n),
-              memberSince: payment.metadata.membershipIssuedAt || payment.createdAt,
-              alumnus: {
-                fullName: payment.alumniName,
-                email: payment.alumniEmail,
-                whatsapp: payment.alumniWhatsapp,
-              },
-            });
-          } else {
-            await issueMembership(payment, ref);
-          }
-        }
-      } catch (updateErr) {
-        console.warn('Could not update payment record status:', updateErr);
+        setStatus('pending');
+        setMessage('Your payment is being processed. We will confirm once it is completed.');
       }
     } catch (err) {
       setStatus('error');
@@ -237,7 +143,7 @@ const PaymentReturnView = ({ addToast }) => {
         {status === 'success' && membership && (
           <div className="glass-strong p-6">
             <MembershipCard
-              card={membership}
+              member={membership}
               onDone={() => { window.location.href = '/'; }}
               onToast={addToast}
             />

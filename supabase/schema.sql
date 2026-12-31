@@ -1,3 +1,5 @@
+-- Tables only. This file creates no access rules, so everything stays private
+-- until security.sql is run. Running it again never opens anything up.
 -- =====================================================================
 -- Alumni table
 -- NOTE: columns are snake_case to match the live Supabase database
@@ -20,16 +22,6 @@ CREATE INDEX IF NOT EXISTS idx_alumni_year ON public.alumni(year);
 
 ALTER TABLE public.alumni ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Public can insert alumni" ON public.alumni;
-DROP POLICY IF EXISTS "Public can view alumni" ON public.alumni;
-DROP POLICY IF EXISTS "Admin can update alumni" ON public.alumni;
-DROP POLICY IF EXISTS "Admin can delete alumni" ON public.alumni;
-
-CREATE POLICY "Public can insert alumni" ON public.alumni FOR INSERT WITH CHECK (true);
-CREATE POLICY "Public can view alumni" ON public.alumni FOR SELECT USING (true);
-CREATE POLICY "Admin can update alumni" ON public.alumni FOR UPDATE USING (true);
-CREATE POLICY "Admin can delete alumni" ON public.alumni FOR DELETE USING (true);
-
 -- =====================================================================
 -- Payment methods
 -- =====================================================================
@@ -49,12 +41,6 @@ CREATE INDEX IF NOT EXISTS idx_payment_methods_type ON public.payment_methods(ty
 CREATE INDEX IF NOT EXISTS idx_payment_methods_active ON public.payment_methods(is_active);
 
 ALTER TABLE public.payment_methods ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "Public can view active payment methods" ON public.payment_methods;
-DROP POLICY IF EXISTS "Admin can manage payment methods" ON public.payment_methods;
-
-CREATE POLICY "Public can view active payment methods" ON public.payment_methods FOR SELECT USING (is_active = true);
-CREATE POLICY "Admin can manage payment methods" ON public.payment_methods FOR ALL USING (true) WITH CHECK (true);
 
 -- =====================================================================
 -- Payments
@@ -85,25 +71,14 @@ CREATE INDEX IF NOT EXISTS idx_payments_transaction ON public.payments(transacti
 
 ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Public can insert payments" ON public.payments;
-DROP POLICY IF EXISTS "Public can select payments" ON public.payments;
-DROP POLICY IF EXISTS "Admin can manage payments" ON public.payments;
-
-CREATE POLICY "Public can insert payments" ON public.payments FOR INSERT WITH CHECK (true);
-CREATE POLICY "Public can select payments" ON public.payments FOR SELECT USING (true);
-CREATE POLICY "Admin can manage payments" ON public.payments FOR ALL USING (true) WITH CHECK (true);
-
 -- =====================================================================
 -- Admin credentials
 -- ---------------------------------------------------------------------
--- Stores the permanent password (salted SHA-256 hash) each committee
+-- Stores the permanent password (hashed) each committee
 -- admin sets on their first login. Only the six whitelisted committee
 -- role emails are ever written here by the application.
 --
--- SECURITY NOTE: with the anon key the browser must read a row to verify
--- a password, so hashes are readable by the client. For a hardened
--- deployment move verification server-side (Supabase Auth / an edge
--- function) and tighten the SELECT policy below.
+-- Login is handled by functions in security.sql.
 -- =====================================================================
 CREATE TABLE IF NOT EXISTS public.admin_credentials (
   email text PRIMARY KEY,
@@ -117,9 +92,6 @@ CREATE TABLE IF NOT EXISTS public.admin_credentials (
 
 ALTER TABLE public.admin_credentials ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Admin credentials are readable" ON public.admin_credentials;
-DROP POLICY IF EXISTS "Admin credentials can be written" ON public.admin_credentials;
-
 -- No policies: nobody can read or write this table through the website.
 -- Admin login lives in security.sql. Always run security.sql after this file.
 REVOKE ALL ON public.admin_credentials FROM PUBLIC, anon, authenticated;
@@ -127,12 +99,10 @@ REVOKE ALL ON public.admin_credentials FROM PUBLIC, anon, authenticated;
 -- =====================================================================
 -- Alumni Community — members-only community
 -- ---------------------------------------------------------------------
--- Only alumni with a 'paid' membership payment may join (verified
--- client-side against the payments table). Admins moderate everything.
+-- Only alumni with a 'paid' membership payment may join (checked by
+-- our server). Admins moderate everything.
 --
--- SECURITY NOTE: policies are open (anon key) to match the rest of this
--- project. For a hardened deployment, gate writes behind Supabase Auth
--- or an edge function and tighten these policies.
+-- Access rules for all of these tables are in security.sql.
 -- =====================================================================
 
 -- Single-row settings controlling the community.
@@ -187,26 +157,12 @@ ALTER TABLE public.community_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.community_comments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.community_reactions ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "community_settings_rw" ON public.community_settings;
-DROP POLICY IF EXISTS "community_posts_rw" ON public.community_posts;
-DROP POLICY IF EXISTS "community_comments_rw" ON public.community_comments;
-DROP POLICY IF EXISTS "community_reactions_rw" ON public.community_reactions;
-
-CREATE POLICY "community_settings_rw" ON public.community_settings FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "community_posts_rw" ON public.community_posts FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "community_comments_rw" ON public.community_comments FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "community_reactions_rw" ON public.community_reactions FOR ALL USING (true) WITH CHECK (true);
-
 -- =====================================================================
 -- Member profile photos
 -- ---------------------------------------------------------------------
 -- One row per member (lower-cased email). Photos are stored in the public
 -- Storage bucket `avatars`; avatar_url is the public URL (or, if the bucket
 -- is unavailable, a small inline data: URL).
---
--- SECURITY NOTE: open policies (anon key) to match the rest of this
--- project — anyone with the anon key could overwrite another member's
--- photo. For a hardened deployment, gate writes behind Supabase Auth.
 -- =====================================================================
 CREATE TABLE IF NOT EXISTS public.member_profiles (
   email text PRIMARY KEY,
@@ -218,24 +174,13 @@ CREATE TABLE IF NOT EXISTS public.member_profiles (
 
 ALTER TABLE public.member_profiles ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "member_profiles_rw" ON public.member_profiles;
-CREATE POLICY "member_profiles_rw" ON public.member_profiles FOR ALL USING (true) WITH CHECK (true);
-
 -- Public bucket for the photos (2 MB cap; the app uploads ~30 KB JPEGs).
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES ('avatars', 'avatars', true, 2097152, ARRAY['image/jpeg', 'image/png', 'image/webp'])
 ON CONFLICT (id) DO NOTHING;
 
-DROP POLICY IF EXISTS "avatars_public_read" ON storage.objects;
-DROP POLICY IF EXISTS "avatars_public_upload" ON storage.objects;
-CREATE POLICY "avatars_public_read" ON storage.objects FOR SELECT USING (bucket_id = 'avatars');
-CREATE POLICY "avatars_public_upload" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'avatars');
-
 -- =====================================================================
 -- Alumni Community — photos in posts, statuses, channels and meetings
--- ---------------------------------------------------------------------
--- SECURITY NOTE: open policies (anon key) to match the rest of this
--- project. For a hardened deployment, gate writes behind Supabase Auth.
 -- =====================================================================
 
 -- Channels: topic groups, each with its own feed.
@@ -318,35 +263,16 @@ ALTER TABLE public.community_statuses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.community_meetings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.community_meeting_rsvps ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "community_channels_rw" ON public.community_channels;
-DROP POLICY IF EXISTS "community_channel_members_rw" ON public.community_channel_members;
-DROP POLICY IF EXISTS "community_statuses_rw" ON public.community_statuses;
-DROP POLICY IF EXISTS "community_meetings_rw" ON public.community_meetings;
-DROP POLICY IF EXISTS "community_meeting_rsvps_rw" ON public.community_meeting_rsvps;
-
-CREATE POLICY "community_channels_rw" ON public.community_channels FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "community_channel_members_rw" ON public.community_channel_members FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "community_statuses_rw" ON public.community_statuses FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "community_meetings_rw" ON public.community_meetings FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "community_meeting_rsvps_rw" ON public.community_meeting_rsvps FOR ALL USING (true) WITH CHECK (true);
-
 -- Public bucket for photos in posts and statuses (5 MB cap; the app
 -- uploads resized JPEGs of ~100–300 KB).
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES ('community-media', 'community-media', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp'])
 ON CONFLICT (id) DO NOTHING;
 
-DROP POLICY IF EXISTS "community_media_public_read" ON storage.objects;
-DROP POLICY IF EXISTS "community_media_public_upload" ON storage.objects;
-CREATE POLICY "community_media_public_read" ON storage.objects FOR SELECT USING (bucket_id = 'community-media');
-CREATE POLICY "community_media_public_upload" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'community-media');
-
 -- =====================================================================
 -- Alumni Community — Opportunities board, Marketplace and video stories
 -- ---------------------------------------------------------------------
--- Safe to re-run. SECURITY NOTE: open policies (anon key) to match the
--- rest of this project. For a hardened deployment, gate writes behind
--- Supabase Auth.
+-- Safe to re-run.
 -- =====================================================================
 
 -- Opportunities: jobs, internships, gigs, tenders, mentorship, partnerships.
@@ -394,10 +320,6 @@ CREATE INDEX IF NOT EXISTS idx_community_listings_created ON public.community_li
 
 ALTER TABLE public.community_opportunities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.community_listings ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "community_opportunities_rw" ON public.community_opportunities;
-DROP POLICY IF EXISTS "community_listings_rw" ON public.community_listings;
-CREATE POLICY "community_opportunities_rw" ON public.community_opportunities FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "community_listings_rw" ON public.community_listings FOR ALL USING (true) WITH CHECK (true);
 
 -- Video stories: statuses can hold a video (image_url holds its URL).
 ALTER TABLE public.community_statuses ADD COLUMN IF NOT EXISTS media_type text DEFAULT 'image';
@@ -411,8 +333,7 @@ WHERE id = 'community-media';
 -- =====================================================================
 -- Alumni Community — members following each other
 -- ---------------------------------------------------------------------
--- Safe to re-run. Open policies (anon key) to match the rest of this
--- project.
+-- Safe to re-run.
 -- =====================================================================
 CREATE TABLE IF NOT EXISTS public.community_follows (
   id text PRIMARY KEY,
@@ -428,8 +349,6 @@ CREATE TABLE IF NOT EXISTS public.community_follows (
 CREATE INDEX IF NOT EXISTS idx_community_follows_following ON public.community_follows(following_email);
 
 ALTER TABLE public.community_follows ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "community_follows_rw" ON public.community_follows;
-CREATE POLICY "community_follows_rw" ON public.community_follows FOR ALL USING (true) WITH CHECK (true);
 
 -- =====================================================================
 -- Seed active payment method: ClickNPay only

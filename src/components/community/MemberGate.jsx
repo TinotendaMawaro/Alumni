@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Users, Mail, ArrowRight, Loader2, Sparkles, ShieldCheck, Crown, Check } from 'lucide-react';
-import { verifyMember } from '../../services/community';
+import { Users, Mail, ArrowRight, Loader2, Sparkles, ShieldCheck, Crown, Check, KeyRound } from 'lucide-react';
+import { signInMember } from '../../services/community';
 
 const PERKS = [
   'Private members-only feed',
@@ -11,18 +11,22 @@ const PERKS = [
 
 const MemberGate = ({ onJoin, onNavigatePay }) => {
   const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const submit = async (e) => {
-    e.preventDefault();
+  const run = async (withCode) => {
     if (submitting) return;
     setError('');
     setSubmitting(true);
     try {
-      const result = await verifyMember(email);
+      const result = await signInMember(email, withCode);
       if (result.ok) {
         onJoin(result.member);
+      } else if (result.codeSent) {
+        setCode('');
+        setCodeSent(true);
       } else {
         setError(result.reason);
       }
@@ -31,6 +35,17 @@ const MemberGate = ({ onJoin, onNavigatePay }) => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    run(codeSent ? code : '');
+  };
+
+  const changeEmail = () => {
+    setCodeSent(false);
+    setCode('');
+    setError('');
   };
 
   const notAMember = /[Nn]o paid membership/.test(error);
@@ -67,12 +82,41 @@ const MemberGate = ({ onJoin, onNavigatePay }) => {
               <input
                 type="email"
                 required
+                readOnly={codeSent}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email you paid with"
                 className="input-field pl-10"
               />
             </div>
+
+            {codeSent && (
+              <>
+                <p className="text-xs text-slate-300" role="status">
+                  We emailed you a 6-digit code. It expires in 10 minutes. Check your spam folder too.
+                </p>
+                <div className="relative">
+                  <KeyRound className="input-icon" />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    required
+                    autoFocus
+                    aria-label="Sign-in code"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="6-digit code"
+                    className="input-field pl-10 font-mono tracking-widest"
+                  />
+                </div>
+                <div className="flex justify-between text-[11px] font-bold text-yellow-300">
+                  <button type="button" onClick={() => run('')} disabled={submitting}>Send a new code</button>
+                  <button type="button" onClick={changeEmail}>Use another email</button>
+                </div>
+              </>
+            )}
 
             {error && (
               <div className={`text-xs rounded-xl p-3 ${notAMember ? 'bg-yellow-400/10 border border-yellow-400/30 text-yellow-100' : 'bg-rose-500/10 border border-rose-400/30 text-rose-200'}`}>

@@ -192,9 +192,9 @@ const StatusComposer = ({ viewer, onClose, onCreated, onToast }) => {
       let videoUrl = null;
       if (mode === 'photo') {
         const blob = await resizeImage(photo.file, { maxSide: 1080 });
-        imageUrl = await uploadImage(blob, { bucket: 'community-media', prefix: `status-${viewer.email}` });
+        imageUrl = await uploadImage(blob, { bucket: 'community-media' });
       } else if (mode === 'video') {
-        videoUrl = await uploadVideo(video.file, { bucket: 'community-media', prefix: `story-${viewer.email}` });
+        videoUrl = await uploadVideo(video.file, { bucket: 'community-media' });
       }
       onCreated(await createStatus({ author: viewer, body, imageUrl, videoUrl, background }));
     } catch (err) {
