@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { isDemoMode } from './services/supabase';
 import { fetchAlumni, createAlumnus, updateAlumnus, deleteAlumnus, checkEmailExists } from './services/alumni';
+import { logoutAdmin } from './services/adminAuth';
 import { useAlumniData } from './hooks/useAlumniData';
 import { useAlumniFilters, useAlumniStats } from './hooks/useFilters';
 import { downloadCSV } from './utils/formatters';
@@ -22,8 +23,8 @@ import PaymentReturnView from './views/PaymentReturnView';
 import CommunityView from './views/CommunityView';
 
 export default function App() {
-  const { alumniList, setAlumniList, loading } = useAlumniData();
   const [adminUser, setAdminUser] = useState(null);
+  const { alumniList, setAlumniList, loading } = useAlumniData(adminUser?.email);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [splashMessage, setSplashMessage] = useState('Initializing School Portal...');
@@ -69,13 +70,14 @@ export default function App() {
 
   const stats = useAlumniStats(alumniList);
 
-  const addToast = (message, type = 'info') => {
+  // Stable, so showing a toast does not reload the feed and lose a draft.
+  const addToast = useCallback((message, type = 'info') => {
     const id = Date.now();
     setToasts(prev => [...prev, { id, message, type }]);
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
     }, 4000);
-  };
+  }, []);
 
   const triggerSplashTransition = (message, targetView, callback = null) => {
     setSplashMessage(message);
@@ -156,6 +158,7 @@ export default function App() {
   };
 
   const handleAdminLogout = () => {
+    logoutAdmin();
     triggerSplashTransition('Logging out from Admin Portal...', 'public', () => {
       setAdminUser(null);
       addToast('Successfully logged out of Admin Portal.', 'info');
@@ -256,7 +259,7 @@ export default function App() {
       <Header 
         activeView={activeView}
         onSwitchView={handleSwitchView}
-        alumniCount={alumniList.length}
+        alumniCount={adminUser ? alumniList.length : null}
         adminUser={adminUser}
         onLogout={handleAdminLogout}
         mobileMenuOpen={mobileMenuOpen}

@@ -4,6 +4,9 @@ import {
   alumniFromDb,
   generateId,
 } from '../utils/dbMapper';
+import { assertProfessional, assertProfessionalName } from '../utils/language';
+
+const SESSION_ENDED = 'Nothing was changed. Your admin session may have ended, so please log in again.';
 
 const demoStorageKey = 'sht_alumni_demo';
 
@@ -32,6 +35,8 @@ export const fetchAlumni = async () => {
 };
 
 export const createAlumnus = async (record) => {
+  assertProfessionalName(record.fullName);
+  assertProfessional(record.program, record.employment, record.location);
   if (isDemoMode) {
     const id = generateId('alum');
     const entry = { ...record, id };
@@ -40,9 +45,10 @@ export const createAlumnus = async (record) => {
 
   const table = getAlumniTable();
   const payload = alumniToDb(record);
-  const { data, error } = await table.insert([payload]).select();
+  // No .select(): only admins may read alumni records back.
+  const { error } = await table.insert([payload]);
   if (error) throw error;
-  return data?.[0] ? alumniFromDb(data[0]) : null;
+  return alumniFromDb({ ...payload, created_at: new Date().toISOString() });
 };
 
 export const checkEmailExists = async (email) => {
@@ -50,15 +56,13 @@ export const checkEmailExists = async (email) => {
 
   if (isDemoMode) return false;
 
-  const table = getAlumniTable();
-  const normalised = String(email).trim().toLowerCase();
-  const { data, error } = await table.select('id').ilike('email', normalised).limit(1);
+  const { data, error } = await getSupabase().rpc('alumni_email_exists', { p_email: String(email).trim() });
   if (error) {
     // Never block registration on a lookup failure.
     console.warn('Duplicate email check skipped:', error);
     return false;
   }
-  return Array.isArray(data) && data.length > 0;
+  return data === true;
 };
 
 export const updateAlumnus = async (id, changes) => {
@@ -79,7 +83,8 @@ export const updateAlumnus = async (id, changes) => {
 
   const { data, error } = await table.update(dbChanges).eq('id', id).select();
   if (error) throw error;
-  return data?.[0] ? alumniFromDb(data[0]) : { id, ...changes };
+  if (!data?.length) throw new Error(SESSION_ENDED);
+  return alumniFromDb(data[0]);
 };
 
 export const deleteAlumnus = async (id) => {
@@ -88,8 +93,9 @@ export const deleteAlumnus = async (id) => {
   }
 
   const table = getAlumniTable();
-  const { error } = await table.delete().eq('id', id);
+  const { data, error } = await table.delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!data?.length) throw new Error(SESSION_ENDED);
   return { id };
 };
 

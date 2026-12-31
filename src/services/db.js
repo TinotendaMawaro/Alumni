@@ -8,6 +8,11 @@
 // =====================================================================
 
 import { getSupabase, isDemoMode } from './supabase';
+import { assertProfessional } from '../utils/language';
+
+// Free text written by members. The database checks the same columns.
+const TEXT_COLUMNS = ['body', 'title', 'name', 'description', 'organisation', 'location', 'price_note'];
+const checkLanguage = (row) => assertProfessional(...TEXT_COLUMNS.map((c) => row[c]));
 
 const demoKey = (table) => `sht_demo_${table}`;
 
@@ -69,6 +74,7 @@ export const selectRows = async (table, { order = [], gt, eq } = {}) => {
 
 /** Insert one row and return it as stored. */
 export const insertRow = async (table, row) => {
+  checkLanguage(row);
   if (isDemoMode) {
     const now = new Date().toISOString();
     const stored = { created_at: now, updated_at: now, ...row };

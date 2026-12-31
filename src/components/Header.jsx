@@ -58,9 +58,9 @@ const Header = ({ activeView, onSwitchView, alumniCount, adminUser, onLogout, mo
           >
             <ShieldCheck className="w-4 h-4" />
             <span>Admin Portal</span>
-            <span className="bg-purple-950/80 text-yellow-400 text-[10px] px-2 py-0.5 rounded-full border border-yellow-400/30 font-extrabold">
+            {alumniCount !== null && (<span className="bg-purple-950/80 text-yellow-400 text-[10px] px-2 py-0.5 rounded-full border border-yellow-400/30 font-extrabold">
               {alumniCount}
-            </span>
+            </span>)}
           </button>
 
           {adminUser && activeView === 'admin' && (
@@ -112,9 +112,9 @@ const Header = ({ activeView, onSwitchView, alumniCount, adminUser, onLogout, mo
             }`}
           >
             <span className="flex items-center gap-2"><ShieldCheck className="w-4 h-4" /> Admin Portal</span>
-            <span className="bg-purple-950 text-yellow-400 px-2 py-0.5 rounded-full text-[10px] font-bold">
+            {alumniCount !== null && (<span className="bg-purple-950 text-yellow-400 px-2 py-0.5 rounded-full text-[10px] font-bold">
               {alumniCount}
-            </span>
+            </span>)}
           </button>
 
           {adminUser && (

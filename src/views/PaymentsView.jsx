@@ -4,6 +4,7 @@ import PaymentForm from '../components/payments/PaymentForm';
 import { usePaymentMethods } from '../hooks/usePayments';
 import { createPayment, updatePaymentStatus } from '../services/payments';
 import { createClickNPayOrder } from '../services/clicknpay';
+import { assertProfessionalName } from '../utils/language';
 import { assignMembershipNumber } from '../services/membership';
 
 const MONTHLY_FEE = 2;
@@ -14,6 +15,9 @@ const PaymentsView = ({ addToast, registeredAlumnus }) => {
 
   const handleSubmit = async (payload) => {
     try {
+      // Checked before any money moves: this name is shown to other members.
+      assertProfessionalName(payload.alumniName);
+
       if (payload.methodType === 'clicknpay') {
         const clientReference = `CNP-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 

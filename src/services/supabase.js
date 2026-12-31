@@ -16,10 +16,22 @@ const tableName = import.meta.env.VITE_SUPABASE_TABLE || getRuntimeGlobal('__sup
 
 export const isDemoMode = !supabaseUrl || !supabaseAnonKey;
 
+// The signed-in admin's session token, kept in memory only. The database
+// checks it (see supabase/security.sql) before allowing admin actions.
+let adminToken = null;
+export const setAdminToken = (token) => { adminToken = token || null; };
+
+const fetchWithAdminToken = (url, options = {}) => {
+  if (!adminToken) return fetch(url, options);
+  const headers = new Headers(options.headers);
+  headers.set('x-admin-token', adminToken);
+  return fetch(url, { ...options, headers });
+};
+
 let supabase;
 
 if (!isDemoMode) {
-  supabase = createClient(supabaseUrl, supabaseAnonKey);
+  supabase = createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: fetchWithAdminToken } });
 }
 
 export const getSupabase = () => supabase;

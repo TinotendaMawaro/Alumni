@@ -7,7 +7,7 @@ import {
 } from '../services/adminAuth';
 
 const AdminLogin = ({ onLogin }) => {
-  // 'login' = enter email + passkey/password; 'set-password' = first-time setup
+  // 'login' = enter email + password or setup code; 'set-password' = first-time setup
   const [step, setStep] = useState('login');
   const [submitting, setSubmitting] = useState(false);
 
@@ -68,7 +68,7 @@ const AdminLogin = ({ onLogin }) => {
 
     setSubmitting(true);
     try {
-      const result = await setAdminPassword(setup.email, setup.password, setup.name);
+      const result = await setAdminPassword(setup.email, form.passkey, setup.password, setup.name);
       if (result.status === 'ok') {
         onLogin({ type: 'login', admin: result.admin });
       } else {
@@ -95,7 +95,7 @@ const AdminLogin = ({ onLogin }) => {
           <h3 className="text-2xl font-black font-mono text-white">Set Your Password</h3>
           <p className="text-xs text-slate-400 mt-1">
             First-time sign in for <span className="text-slate-200 font-semibold">{setup.email}</span>.
-            Choose a permanent password. The default passkey will no longer work after this.
+            Choose a permanent password. Your setup code will no longer work after this.
           </p>
         </div>
 
@@ -219,7 +219,7 @@ const AdminLogin = ({ onLogin }) => {
 
         <div>
           <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
-            Password / Passkey <span className="text-yellow-400">*</span>
+            Password <span className="text-yellow-400">*</span>
           </label>
           <div className="relative">
             <Lock className="input-icon" />
@@ -228,7 +228,7 @@ const AdminLogin = ({ onLogin }) => {
               required
               value={form.passkey}
               onChange={e => setForm({ ...form, passkey: e.target.value })}
-              placeholder="Your password (first time: default passkey)"
+              placeholder="Your password (first time: setup code)"
               className="input-field pl-10"
             />
           </div>

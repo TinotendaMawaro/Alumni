@@ -108,8 +108,8 @@ CREATE POLICY "Admin can manage payments" ON public.payments FOR ALL USING (true
 CREATE TABLE IF NOT EXISTS public.admin_credentials (
   email text PRIMARY KEY,
   name text,
-  salt text NOT NULL,
-  password_hash text NOT NULL,
+  salt text,
+  password_hash text,
   password_set boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -120,8 +120,9 @@ ALTER TABLE public.admin_credentials ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Admin credentials are readable" ON public.admin_credentials;
 DROP POLICY IF EXISTS "Admin credentials can be written" ON public.admin_credentials;
 
-CREATE POLICY "Admin credentials are readable" ON public.admin_credentials FOR SELECT USING (true);
-CREATE POLICY "Admin credentials can be written" ON public.admin_credentials FOR ALL USING (true) WITH CHECK (true);
+-- No policies: nobody can read or write this table through the website.
+-- Admin login lives in security.sql. Always run security.sql after this file.
+REVOKE ALL ON public.admin_credentials FROM PUBLIC, anon, authenticated;
 
 -- =====================================================================
 -- Alumni Community — members-only community

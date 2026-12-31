@@ -107,7 +107,8 @@ export const deletePayment = async (id) => {
   if (isDemoMode) return { id };
 
   const client = getSupabase();
-  const { error } = await client.from('payments').delete().eq('id', id);
+  const { data, error } = await client.from('payments').delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!data?.length) throw new Error('Nothing was deleted. Your admin session may have ended, so please log in again.');
   return { id };
 };
